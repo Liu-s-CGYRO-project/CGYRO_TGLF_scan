@@ -7,6 +7,7 @@ from OMFITlib_cgyro_archive import case_scans, latest_cases
 from OMFITlib_cgyro_continue import point_status, previous_final_time
 from OMFITlib_cgyro_result_index import (result_records, find_record, select_result, selected_result, scan_scope)
 from OMFITlib_cgyro_storage import resolve_result
+from OMFITlib_cgyro_transport_ui import TransportPanel
 from OMFITlib_cgyro_db import legacy_branch, run_records, storage_state
 from OMFITlib_cgyro_present import record_options, record_details
 from OMFITlib_compare_core import cgyro_frequency_history
@@ -228,6 +229,10 @@ class ResultBrowser:
         self.content.show()
 
     def _render(self):
+        panel = TransportPanel(self.root, self.ui, self.prefix, selected_record, _run_options,
+                               lambda: self.content.refresh.request() if self.content is not None else self._render())
+        if panel.render():
+            return
         try:
             view, token, entry, options = selected_record(self.root, resolve_stopped=False)
         except ValueError as exc:

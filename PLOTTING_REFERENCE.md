@@ -2,6 +2,8 @@
 
 从工程 1.20.0 起，数据读取、样式和 GUI 控件分成独立文件。添加绘图时优先复用这些接口。
 
+CGYRO 准线性权重、外部非线性案例和 QL/NL 配对入口见 [输运绘图说明](CGYRO_TGLF_scan/DOCS/CGYRO_TRANSPORT.md)。`cgyro_external` 只保存外部目录元数据；`cgyro_transport` 的数组和绘图来源记录均为瞬时对象。不能把非线性读取器、文件或 QLW 数组挂入工程。
+
 | 文件 | 职责 |
 | --- | --- |
 | `LIB/OMFITlib_plot_sources.py` | 把 TGLF 运行记录转换为只读绘图视图，兼容旧扫描缓存；统一谱数组维度 |

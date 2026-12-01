@@ -1,0 +1,124 @@
+{
+  "version": "1.24.74",
+  "suites": [
+    {
+      "suite": "test_cgyro_ky_only",
+      "tests": 9,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_cgyro_result_identity",
+      "tests": 53,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_cgyro_results_metadata",
+      "tests": 11,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_cgyro_scan_view",
+      "tests": 8,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_cgyro_transport",
+      "tests": 14,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_cgyro_callback_imports",
+      "tests": 10,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_cgyro_transport_native",
+      "tests": 1,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_gui_open_native",
+      "tests": 8,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_source_escapes",
+      "tests": 2,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_build_project",
+      "tests": 7,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_cgyro_read_boundaries",
+      "tests": 18,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_maintenance_tools",
+      "tests": 14,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_native_mapping",
+      "tests": 80,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_project",
+      "tests": 46,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "tests": 281,
+  "archive": {
+    "cases": 216,
+    "passed": 216,
+    "failed": []
+  },
+  "scope": "Windows Python 3.12; native OMFIT widget bodies with session/file adapters; controlled nonlinear fixtures; no cluster solver job and no full OMFIT session validation"
+}
