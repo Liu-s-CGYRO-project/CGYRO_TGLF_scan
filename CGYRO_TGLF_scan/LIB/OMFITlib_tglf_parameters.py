@@ -136,6 +136,11 @@ def scalar(value):
     return value.tolist() if hasattr(value, 'tolist') else value
 
 
+def logical_parameter(name, original):
+    """Use declared logical types even when an input stores a numeric 0/1."""
+    return isinstance(FIELDS.get(name, (scalar(original),))[0], bool)
+
+
 def numeric_parameters(source):
     """Read one input mapping, never output files or a whole result tree."""
     result = OrderedDict()

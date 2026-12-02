@@ -1,0 +1,79 @@
+{
+  "version": "1.24.75",
+  "date": "2026-12-02",
+  "environment": "Windows Python 3.12; native OMFIT method bodies with explicit file/session adapters",
+  "tests": 166,
+  "suites": [
+    {
+      "suite": "test_project",
+      "tests": 46,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_tglf_native_storage",
+      "tests": 27,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_tglf_parameters",
+      "tests": 44,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_gui_tab_pages",
+      "tests": 26,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_source_escapes",
+      "tests": 2,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_build_project",
+      "tests": 7,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "test_maintenance_tools",
+      "tests": 14,
+      "status": "passed",
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "native_writer": {
+    "status": "passed",
+    "scope": "Unchanged native OMFITgacode.save and namelist.encoder method bodies; file/session adapter only",
+    "written": [
+      {
+        "filename": "input.tglf",
+        "text": "USE_BPER=.false.\nUSE_BPAR=.true.\n"
+      },
+      {
+        "filename": "input.tglf.gen",
+        "text": ".true.  USE_BPER\n.false.  USE_BPAR\n"
+      }
+    ]
+  },
+  "limits": "No cluster job submitted; no full server OMFIT session test"
+}

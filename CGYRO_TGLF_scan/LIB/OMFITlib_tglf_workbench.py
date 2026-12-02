@@ -8,7 +8,7 @@ import math
 # dependency while loading the module so button callbacks keep the function.
 from OMFITlib_tglf_multi_data import profile_digest
 from OMFITlib_tglf_records import radial_input_paths, radial_thermal_ions
-from OMFITlib_tglf_parameters import COMMON, INTEGERS as INPUT_INTEGERS, current_thermal_ions, numeric_parameters, parameter_values, scalar
+from OMFITlib_tglf_parameters import COMMON, INTEGERS as INPUT_INTEGERS, current_thermal_ions, logical_parameter, numeric_parameters, parameter_values, scalar
 from OMFITlib_transfer_presets import JET_FUEL_MODE, JET_FUEL_RULE, SCHEMES, tglf_thermal_ions
 
 PROFILE_PATH = ('TGLF_scan', 'TGYRO', 'PROFILES_GEN', 'OUTPUTS', 'input.gacode')
@@ -79,13 +79,19 @@ def generation_seed(root):
 
 def parameter_value(name, value, original):
     value, original = scalar(value), scalar(original)
-    if isinstance(original, bool):
+    if logical_parameter(name, original):
         text = str(value).strip().lower()
-        if text in ('true', '.true.', '1'):
+        if text in ('t', '.t.', 'true', '.true.'):
             return True
-        if text in ('false', '.false.', '0'):
+        if text in ('f', '.f.', 'false', '.false.'):
             return False
-        raise ValueError(name + ' 需要 true 或 false')
+        try:
+            number = float(text.replace('d', 'e'))
+        except (TypeError, ValueError, OverflowError):
+            number = None
+        if number in (0.0, 1.0):
+            return number == 1.0
+        raise ValueError(name + ' 是逻辑参数，只接受 0/1 或 False/True（F/T）')
     if isinstance(value, bool):
         raise ValueError(name + ' 需要数值')
     try:
@@ -432,8 +438,8 @@ def axis_values(settings, index, name, original):
         return scan_values(name, settings['values' + suffix], original)
     if mode not in ('range', 'factor'):
         raise ValueError('请选择扫描取值方式')
-    if isinstance(scalar(original), bool):
-        raise ValueError(name + ' 是逻辑参数，请使用取值列表')
+    if mode == 'factor' and logical_parameter(name, original):
+        raise ValueError(name + ' 是逻辑参数，不支持原值倍数；请用 0/1 的实际值范围或取值列表')
     start = parameter_value('扫描起点', settings['scan_start' + suffix], 0.0)
     end = parameter_value('扫描终点', settings['scan_end' + suffix], 0.0)
     count = parameter_value('扫描点数', settings['scan_count' + suffix], 1)
@@ -518,7 +524,7 @@ def plan(root, settings):
             for index in range(count):
                 item = settings['uq'].get(str(index), {})
                 name = str(item.get('name', ''))
-                if name not in values or isinstance(values[name], bool) or name in INTEGERS:
+                if name not in values or logical_parameter(name, values[name]) or name in INTEGERS:
                     raise ValueError('UQ 请选择连续数值参数：' + name)
                 mean = parameter_value(name, item.get('mean', None), float(values[name]))
                 std = parameter_value('标准差', item.get('std', None), 0.0)

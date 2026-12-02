@@ -16,7 +16,7 @@ from OMFITlib_tglf_workbench import (COMMON, DEFAULT_SCAN_PRESETS, INTEGERS, MOD
     apply_scenario, fully_failed, generation_overrides, generation_seed, initialize, parameter_value,
     radial_input_issues, save_preset, scan_parameter_names, scan_preset_choices, scenario_choices,
     selected_rows, source_rows, uq_parameter_count)
-from OMFITlib_tglf_parameters import GROUPS, parameter_catalog, parameter_values, scalar
+from OMFITlib_tglf_parameters import GROUPS, logical_parameter, parameter_catalog, parameter_values, scalar
 from OMFITlib_tglf_parameter_help import parameter_help
 from OMFITlib_transfer_presets import JET_FUEL_MODE
 
@@ -179,6 +179,7 @@ class TGLFWorkbench:
         choices = sorted(values)
         if mode in ('1d', '2d', '3d'):
             for index in range(1, int(mode[0]) + 1):
+                name = self.settings['parameter' + str(index)]
                 self.ui.ComboBox(self.prefix + "['parameter{}']".format(index), choices,
                                  '扫描参数 {}'.format(index), state='readonly', updateGUI=True,
                                  help=parameter_help(self.settings['parameter' + str(index)], self.source), refresh_tree=False)
@@ -188,12 +189,15 @@ class TGLFWorkbench:
                     help='原值倍数与 OMFIT 原生扫描一致；多半径时分别乘以每个输入的原值。', refresh_tree=False)
                 if self.settings['value_mode' + str(index)] == 'list':
                     self.ui.Entry(self.prefix + "['values{}']".format(index), '取值列表', width=30,
-                                  updateGUI=False, help='例如 [0.5, 1, 1.5]；仅计算所列值。', refresh_tree=False)
+                                  updateGUI=False, help=('逻辑参数填 [0, 1] 或 [False, True]。' if logical_parameter(name, values.get(name, None))
+                                                         else '例如 [0.5, 1, 1.5]；仅计算所列值。'), refresh_tree=False)
                 else:
                     with self.ui.same_row():
                         self.ui.Entry(self.prefix + "['scan_start{}']".format(index), '起点', width=8, updateGUI=False, refresh_tree=False)
                         self.ui.Entry(self.prefix + "['scan_end{}']".format(index), '终点', width=8, updateGUI=False, refresh_tree=False)
                         self.ui.Entry(self.prefix + "['scan_count{}']".format(index), '点数', width=8, updateGUI=False, refresh_tree=False)
+                if logical_parameter(name, values.get(name, None)):
+                    self.label('逻辑参数：0 → F，1 → T；实际值范围可填起点 0、终点 1、点数 2。')
         elif mode == 'uq':
             self.ui.Entry(self.prefix + "['uq_count']", '参数数量', width=8, updateGUI=True,
                           help='整数 1–5；回车后更新下方参数行。', refresh_tree=False)
@@ -202,7 +206,7 @@ class TGLFWorkbench:
             except ValueError as exc:
                 self.label(str(exc))
                 return
-            continuous = [name for name in choices if not isinstance(values[name], bool) and name not in INTEGERS]
+            continuous = [name for name in choices if not logical_parameter(name, values[name]) and name not in INTEGERS]
             for index in range(count):
                 item = self.settings['uq'].setdefault(str(index), self.actions.factory())
                 item.setdefault('name', continuous[min(index, len(continuous) - 1)] if continuous else '')

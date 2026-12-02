@@ -242,6 +242,75 @@ class TGLFParametersTest(unittest.TestCase):
                          [(0, False), (0, True), (1, False), (1, True)])
         self.assertTrue(all(type(row['B_MODEL_SA']) is int and type(row['USE_BPAR']) is bool for row in inputs))
 
+    def test_boolean_zero_one_range_reaches_submission_as_logicals(self):
+        self.settings.update(parameter1='USE_BPER', value_mode1='range',
+                             scan_start1=0, scan_end1=1, scan_count1=2)
+        # Includes omitted defaults and older cards storing logicals as 0/1.
+        for original in (None, False, True, np.bool_(False), 0, 1):
+            with self.subTest(original=original):
+                if original is not None:
+                    self.source['USE_BPER'] = original
+                before = copy.deepcopy(self.source)
+                prepared = plan(self.root, self.settings)
+                inputs = self.execute(prepared)
+                self.assertEqual(prepared['axes'][0]['values'], [False, True])
+                self.assertIs(inputs[0]['USE_BPER'], False)
+                self.assertIs(inputs[1]['USE_BPER'], True)
+                self.assertEqual(self.source, before)
+
+    def test_boolean_aliases_and_numpy_values_use_declared_types(self):
+        logicals = [name for name, spec in FIELDS.items() if isinstance(spec[0], bool)]
+        for name in logicals + ['FUTURE_LOGICAL']:
+            for value, expected in ((0, False), (1, True), (np.float64(0), False),
+                                    (np.float64(1), True), ('0.0', False), ('1d0', True),
+                                    ('F', False), ('T', True), ('.false.', False),
+                                    ('.true.', True), (False, False), (True, True)):
+                with self.subTest(name=name, value=value):
+                    reference = False if name == 'FUTURE_LOGICAL' else 0
+                    self.assertIs(parameter_value(name, value, reference), expected)
+            for invalid in (2, -1, .5, float('nan'), float('inf'), 'maybe'):
+                with self.subTest(name=name, invalid=invalid), self.assertRaisesRegex(ValueError, '0/1'):
+                    parameter_value(name, invalid, False)
+        self.assertIs(type(parameter_value('SAT_RULE', 1, 0)), int)
+        self.assertIs(type(parameter_value('BETAE', 1, 0.)), float)
+
+    def test_three_dimensional_boolean_ranges_lists_and_saved_settings(self):
+        self.source.update(USE_BPER=1, USE_BPAR=0)
+        self.settings.update(mode='3d', parameter1='SAT_RULE', values1=[0, 1],
+                             parameter2='USE_BPER', value_mode2='range',
+                             scan_start2=1, scan_end2=0, scan_count2=2,
+                             parameter3='USE_BPAR', value_mode3='list', values3=[0., 1.])
+        reopened = json.loads(json.dumps(self.settings))
+        inputs = self.execute(plan(self.root, reopened))
+        self.assertEqual([(row['SAT_RULE'], row['USE_BPER'], row['USE_BPAR']) for row in inputs],
+                         [(s, p, b) for s in (0, 1) for p in (True, False) for b in (False, True)])
+        self.assertTrue(all(type(row['SAT_RULE']) is int and type(row['USE_BPER']) is bool
+                            and type(row['USE_BPAR']) is bool for row in inputs))
+
+    def test_invalid_boolean_scan_is_rejected_before_submission(self):
+        self.source['USE_BPER'] = 1
+        self.settings.update(parameter1='USE_BPER', value_mode1='range',
+                             scan_start1=0, scan_end1=1, scan_count1=3)
+        with self.assertRaisesRegex(ValueError, '0/1'):
+            plan(self.root, self.settings)
+        self.settings.update(value_mode1='factor', scan_count1=2)
+        with self.assertRaisesRegex(ValueError, '不支持原值倍数'):
+            plan(self.root, self.settings)
+        self.settings.update(value_mode1='list', values1=[0, 'F'])
+        with self.assertRaisesRegex(ValueError, '扫描值重复'):
+            plan(self.root, self.settings)
+        self.settings.update(mode='uq', uq_count=1, uq={'0': {'name': 'USE_BPER', 'mean': .5, 'std': .1}})
+        with self.assertRaises(ValueError):
+            plan(self.root, self.settings)
+        self.assertFalse(self.root['TGLF_scan'].get('_workbench_runs'))
+
+    def test_boolean_scan_ui_explains_numeric_mapping(self):
+        self.settings.update(parameter1='USE_BPER', value_mode1='range')
+        workbench, _ = self.workbench()
+        workbench.scan_settings()
+        messages = ' '.join(str(call.args) for call in workbench.view.label.call_args_list)
+        self.assertIn('0 → F，1 → T', messages)
+
     def test_uq_seeds_omitted_field_but_not_all_defaults(self):
         self.settings.update(dict(mode='uq', uq_count=1, samples=2, uq={'0': {'name': 'XNUE', 'mean': .1, 'std': .02}}))
         prepared = plan(self.root, self.settings)
