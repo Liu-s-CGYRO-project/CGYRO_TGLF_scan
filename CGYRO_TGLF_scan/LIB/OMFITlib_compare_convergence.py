@@ -4,7 +4,7 @@ Only the selected case's lightweight indexes are inspected. Shared baselines
 are joined by the complete cached generated input, never by task number, job
 ancestry, a Cartesian axis product, or a reader's science arrays.
 """
-from builtins import (KeyError, TypeError, ValueError, abs, all, any, dict, float, format, iter, len, list,
+from builtins import (KeyError, TypeError, ValueError, abs, all, any, bool, dict, float, format, isinstance, iter, len, list,
                       max, next, set, sorted, str, tuple)
 from bisect import bisect_left, bisect_right
 from collections import OrderedDict
@@ -14,6 +14,7 @@ import math
 from OMFITlib_cgyro_archive import RUN_CONTROL_PARAMETERS, case_scans, point_values, result_identity, scan_branch
 from OMFITlib_cgyro_convergence import DIRECTIONS, PARAMETER_RTOL, PARAMETER_ATOL, same_parameters, same_value
 from OMFITlib_cgyro_reference import metadata_value, same_result_reference
+from OMFITlib_cgyro_parameters import parameter_value
 from OMFITlib_compare_options import parse_float_list_text
 
 
@@ -152,7 +153,7 @@ def convergence_groups(case):
         for point, row in tasks.items():
             context = _context(info, row)
             axis = context.get('parameter', '')
-            if axis not in DIRECTIONS or context.get('role', '') == 'baseline':
+            if axis not in DIRECTIONS or context.get('role', '') in ('baseline', 'reference'):
                 continue
             requested = parse_float_list_text(context.get('requested', []))
             if not requested:
@@ -184,8 +185,12 @@ def convergence_groups(case):
                     baseline_value=center, fixed=fixed, values=[center], scan_key=scan,
                     coordinate_names=[axis], coordinates={}, _rows=[], diagnostics=[],
                     _family=family, _frozen=dict(family[-1]) if values is not None else {},
-                    _extra_fixed=dict(context.get('fixed', {})))
+                    _extra_fixed=dict(context.get('fixed', {})), reference_grid={}, _reference_current=False)
             group = groups[family]
+            current = row.get('run_token', '') == info.get('run_token', '')
+            if current or not group['_reference_current']:
+                group['reference_grid'] = dict(context.get('reference_grid', {}))
+                group['_reference_current'] = current
             for value in requested:
                 if not any(same_value(value, previous) for previous in group['values']):
                     group['values'].append(value)
@@ -231,6 +236,16 @@ def _request(wanted, token, axis, values, parameters, identity):
         expected = dict(parameters, **{axis: value})
         address = (token, value, expected['KY'])
         wanted.setdefault(_coordinate(identity, expected), set()).add(address)
+
+
+def _request_reference(wanted, token, group, metadata, parameters, identity):
+    reference = metadata[token].get('reference', {})
+    if not reference:
+        return
+    expected = dict(parameters, **{group['axis']: group['baseline_value']})
+    expected.update(reference['grid'])
+    address = (reference['key'], reference['value'], expected['KY'])
+    wanted.setdefault(_coordinate(identity, expected), set()).add(address)
 
 
 def available_convergence_groups(case):
@@ -281,8 +296,26 @@ def convergence_case_view(case, selected=None, *, groups=None):
         metadata[token]['coordinates'] = {value: {group['axis']: value} for value in values}
         diagnostics.extend(group['diagnostics'])
         view[token] = {value: {'lin': {}} for value in values}
+        if group.get('reference_grid', {}):
+            try:
+                raw = group['reference_grid']
+                if set(raw) != {'N_ENERGY', 'N_XI'} or any(isinstance(value, bool) for value in raw.values()):
+                    raise ValueError('需要 N_ENERGY、N_XI 两个正整数')
+                grid = {name: parameter_value(name, value) for name, value in raw.items()}
+                reference_key = token + ':reference'
+                value = grid['N_ENERGY']
+                metadata[token]['reference'] = dict(key=reference_key, value=value, grid=grid,
+                    axis_value=grid.get(group['axis'], group['baseline_value']))
+                metadata[reference_key] = dict(convergence_reference=True, axis='N_ENERGY',
+                    label='高分辨率参考', scan_key='High resolution', values=[value],
+                    coordinate_names=list(grid), coordinates={value: dict(grid)},
+                    fixed=dict(group['fixed']), grid=grid)
+                view[reference_key] = {value: {'lin': {}}}
+            except (KeyError, TypeError, ValueError) as error:
+                diagnostics.append(group['label'] + ' / 高分辨率参考网格无效：' + str(error))
         for _, _, parameters, identity in group['_rows']:
             _request(wanted, token, group['axis'], values, parameters, identity)
+            _request_reference(wanted, token, group, metadata, parameters, identity)
     if not wanted:
         return view, selections, metadata, diagnostics
     candidates, indexed = {}, []
@@ -305,6 +338,7 @@ def convergence_case_view(case, selected=None, *, groups=None):
                 if (axis in parameters and same_value(parameters[axis], center) and group['_frozen']
                         and _same_family(_family(info, row, parameters, identity, axis, center), group['_family'])):
                     _request(wanted, token, axis, values, parameters, identity)
+                    _request_reference(wanted, token, group, metadata, parameters, identity)
     coordinate_index = _coordinate_index(wanted)
     for scan, point, row, key in indexed:
         matches = list(_matching_coordinates(coordinate_index, key))
@@ -326,7 +360,8 @@ def convergence_case_view(case, selected=None, *, groups=None):
                 view[token][value]['lin'][ky] = matches[0]
             else:
                 reason = '同一完整参数坐标存在不同结果引用，未自动替换' if matches else '未找到完整参数一致的结果'
-                role = '基准' if value == metadata[token]['baseline_value'] else '扫描'
+                role = '高分辨率参考' if metadata[token].get('convergence_reference', False) else (
+                    '基准' if value == metadata[token]['baseline_value'] else '扫描')
                 diagnostics.append('{} / {} {}={} / KY={}: {}'.format(
                     metadata[token]['label'], role, metadata[token]['axis'], value, ky, reason))
     return view, selections, metadata, diagnostics

@@ -64,6 +64,14 @@ def _item_prefix(item, ctx):
 
 def _label(item, ctx):
     metadata = item.get('slice_meta', {})
+    if item.get('reference', {}):
+        grid = item['reference']['grid']
+        label = '高分辨率参考 · N_ENERGY={}, N_XI={}'.format(
+            compact_scan_value(grid['N_ENERGY']), compact_scan_value(grid['N_XI']))
+        if 'trace' in item:
+            label += ', ky={:.4g}'.format(item['trace']['ky'])
+        source = item.get('source_label', '')
+        return (source + ' · ' if source else '') + label
     if metadata.get('convergence', False):
         label = '{}={}'.format(metadata['axis'], compact_scan_value(item['value']))
         if item['value'] == metadata['baseline_value']:
@@ -260,7 +268,8 @@ def _convergence_colors(axes, items, ctx):
     """Keep colors and legend toggles local to an exact one-variable group."""
     apply_color_order_to_axes(axes, ctx)
     baseline_labels = [_label(item, ctx) for item in items if 'value' in item
-                       and item['value'] == item['slice_meta']['baseline_value']]
+                       and not item.get('reference', {}) and item['value'] == item['slice_meta']['baseline_value']]
+    reference_labels = [_label(item, ctx) for item in items if item.get('reference', {})]
     group = repr((items[0]['nr'], items[0]['para'], items[0].get('source_label', '')))
     for axis in axes.ravel():
         for line in axis.get_lines():
@@ -274,6 +283,29 @@ def _convergence_colors(axes, items, ctx):
                 line.set_color('black')
                 line.set_linestyle(':' if label.endswith(', Im') else '--')
                 line.set_zorder(3)
+            if any(base == value or base.startswith(value + ', ky=') for value in reference_labels):
+                line.set_color('#a23b72')
+                line.set_linestyle(':' if label.endswith(', Im') else '-.')
+                line.set_zorder(4)
+
+
+def _high_resolution_guides(axes, items, ctx, mode):
+    """Reference guides do not become points in the scan or its interpolated surface."""
+    for item in items:
+        label = _label(item, ctx)
+        if mode == 'Plot γ/γ_ref':
+            axes[0, 0].axhline(item['reference_ratio'], label=label, linewidth=ctx['lw'])
+            continue
+        ky, _, omega, gamma = item['cloud']
+        if mode == 'Plot 3D':
+            position = np.full(len(ky), item['reference']['axis_value'])
+            for axis, values in zip(axes.ravel(), (omega, gamma)):
+                axis.plot(ky, position, values, label=label, linewidth=ctx['lw'])
+        else:
+            for selected in filter_single_ky(ky, ctx['selected_single_ky']):
+                index = np.flatnonzero(ky == selected)[0]
+                for axis, values in zip(axes.ravel(), (omega, gamma)):
+                    axis.axhline(values[index], label=label + ', ky={:.4g}'.format(selected), linewidth=ctx['lw'])
 
 
 def _convergence_reference(axes, items, ctx, mode):
@@ -316,6 +348,10 @@ def render_convergence_page(notebook, ctx, label, items):
     """
     if not items:
         return None
+    ordinary = [item for item in items if not item.get('reference', {})]
+    references = [item for item in items if item.get('reference', {})]
+    if not ordinary:
+        return None
     mode = 'Plot γ/γ_ref' if ctx['plot_gamma_ratio'] else ctx['plot_mode']
     rows, columns = {'Plot 2D': (2, 2 if ctx['error_flag'] == 'CGYRO' else 1),
                      'Plot single ky': (1, 2), 'Plot time traces': (1, 2),
@@ -325,17 +361,20 @@ def render_convergence_page(notebook, ctx, label, items):
                                   figsize=FIGURE_SIZES[mode], sharex=mode != 'Plot 3D', **options)
     annotations = []
     if mode == 'Plot 3D':
-        _surface(fig, axes, items[0], ctx)
+        _surface(fig, axes, ordinary[0], ctx)
     else:
         annotations = {'Plot 2D': _spectra, 'Plot single ky': _single_ky,
                        'Plot time traces': _time_traces, 'Plot γ/γ_ref': _ratio,
-                       'Plot eigen ball': _eigen}[mode](axes, items, ctx) or []
+                       'Plot eigen ball': _eigen}[mode](axes, ordinary if mode in (
+                           'Plot single ky', 'Plot γ/γ_ref') else items, ctx) or []
+    if mode in ('Plot single ky', 'Plot 3D', 'Plot γ/γ_ref'):
+        _high_resolution_guides(axes, references, ctx, mode)
     _convergence_colors(axes, items, ctx)
     metadata = items[0]['slice_meta']
     if mode in ('Plot single ky', 'Plot 3D', 'Plot γ/γ_ref'):
-        has_baseline = _convergence_reference(axes, items, ctx, mode)
+        has_baseline = _convergence_reference(axes, ordinary, ctx, mode)
     else:
-        has_baseline = any(item['value'] == metadata['baseline_value'] for item in items)
+        has_baseline = any(item['value'] == metadata['baseline_value'] for item in ordinary)
     caption = metadata.get('label', metadata['axis'])
     caption += ' · 基准 {}={}'.format(metadata['axis'], compact_scan_value(metadata['baseline_value']))
     if not has_baseline:

@@ -88,6 +88,47 @@ class ConvergenceRenderTests(unittest.TestCase):
                    for label, group in group_plot_pages(items, ctx)]
         return figures[0] if figures else None
 
+    def test_extra_spectrum_is_distinct_from_original_baseline_and_has_english_label(self):
+        items = spectra()
+        extra = spectra(values=(24.,), offset=10)[0]
+        extra['reference'] = dict(key='@reference', value=24, grid=dict(N_ENERGY=24, N_XI=48), axis_value=24)
+        figure = self.draw(items + [extra])
+        for axis in figure.axes:
+            reference = next(line for line in axis.lines if '高分辨率' in line.get_label())
+            self.assertEqual(to_rgba(reference.get_color()), to_rgba('#a23b72'))
+            self.assertEqual(reference.get_linestyle(), '-.')
+            self.assertEqual(len(axis.lines), 4)
+            self.assertEqual(len([line for line in axis.lines if '基准' in line.get_label()]), 1)
+        apply_english_labels(figure)
+        labels = [text.get_text() for text in figure.axes[0].get_legend().get_texts()]
+        self.assertTrue(any('High-resolution reference' in label for label in labels))
+
+    def test_single_ky_reference_is_a_guide_not_an_extra_scan_coordinate(self):
+        extra = cloud(values=(24.,))
+        extra.update(value=24, reference=dict(key='@reference', value=24,
+                     grid=dict(N_ENERGY=24, N_XI=48), axis_value=24))
+        figure = self.draw([cloud(), extra], plot_mode='Plot single ky')
+        for axis, expected in zip(figure.axes, (2.4, .24)):
+            reference = next(line for line in axis.lines if '高分辨率' in line.get_label())
+            np.testing.assert_allclose(reference.get_ydata(), [expected, expected])
+            scan = next(line for line in axis.lines if len(line.get_xdata()) == 3)
+            np.testing.assert_array_equal(scan.get_xdata(), [16, 32, 48])
+
+    def test_ratio_reference_uses_horizontal_level_and_3d_preserves_scan_surface(self):
+        extra = cloud(axis='N_XI', baseline=48, values=(24.,))
+        extra.update(value=24, reference=dict(key='@reference', value=24,
+                     grid=dict(N_ENERGY=24, N_XI=48), axis_value=48))
+        base = cloud(axis='N_XI', baseline=48)
+        figure = self.draw([base, extra], plot_mode='Plot 3D')
+        for axis in figure.axes[:2]:
+            line = next(line for line in axis.lines if '高分辨率' in line.get_label())
+            np.testing.assert_allclose(line.get_data_3d()[1], 48)
+        ratio = dict(base, ratio=(np.array([16, 32, 48]), np.array([2., 1.5, 1.]), 48))
+        reference = dict(extra, reference_ratio=1.2)
+        figure = self.draw([ratio, reference], plot_gamma_ratio=True)
+        level = next(line for line in figure.axes[0].lines if '高分辨率' in line.get_label())
+        np.testing.assert_allclose(level.get_ydata(), 1.2)
+
     def test_each_direction_has_its_own_tab_spectra_and_baseline(self):
         items = spectra() + spectra('N_XI', baseline=48.) + spectra('N_THETA')
         figure = self.draw(items)

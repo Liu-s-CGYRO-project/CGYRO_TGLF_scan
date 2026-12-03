@@ -21,6 +21,15 @@ def series(values):
 
 
 class ConvergenceRatioTests(unittest.TestCase):
+    def test_high_resolution_level_preserves_original_denominator(self):
+        ctx = context()
+        reference = dict(key='@reference', value=24)
+        with patch.object(data, 'collect_value_series', side_effect=series({8: [2], 24: [3]})) as reader:
+            self.assertEqual(data.high_resolution_ratio({}, ctx, 'nr=1', 'E_MAX', reference), 1.5)
+        self.assertEqual([(call.args[3], call.args[4]) for call in reader.call_args_list], [('E_MAX', 8), ('@reference', 24)])
+        with patch.object(data, 'collect_value_series', side_effect=series({24: [3]})):
+            self.assertIsNone(data.high_resolution_ratio({}, ctx, 'nr=1', 'E_MAX', reference))
+
     def test_each_direction_uses_own_baseline_ignoring_saved_global_reference(self):
         ctx = context()
         with patch.object(data, 'collect_value_series', side_effect=series({8: [2], 10: [4], 12: [6]})):

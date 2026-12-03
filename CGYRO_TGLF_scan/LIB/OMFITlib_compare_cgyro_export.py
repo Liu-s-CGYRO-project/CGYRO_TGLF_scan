@@ -53,10 +53,15 @@ def export_selected_linear_spectra(root, ctx):
     spectra = []
     for nr in ctx['nr_CGYRO']:
         for para, values in _iter_selected_parameter_items(ctx, nr):
-            for value in values:
-                series = collect_value_series(root, ctx, nr, para, value)
+            requested = [(para, value) for value in values]
+            metadata = ctx.get('_cgyro_slices', {}).get((str(nr), str(para)), {})
+            reference = metadata.get('reference', {})
+            if reference:
+                requested.append((reference['key'], reference['value']))
+            for key, value in requested:
+                series = collect_value_series(root, ctx, nr, key, value)
                 if len(series[0]):
-                    spectra.append((nr, para, value, series))
+                    spectra.append((nr, key, value, series))
     if not spectra:
         raise ValueError('No valid selected CGYRO spectra to export. ' + '\n'.join(ctx['_diagnostics'][:5]))
     parent = Path(target).expanduser()

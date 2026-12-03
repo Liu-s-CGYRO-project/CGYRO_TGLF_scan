@@ -214,6 +214,32 @@ def parse_gamma_ref_ky_values(ctx):
     return maybe_abs_ky_list(parse_float_list_text(ctx.get('gamma_ref_ky_values', '')), ctx)
 
 
+def _gamma_measure(root, ctx, nr, para, value, single, targets):
+    ky, _, gamma, *_ = collect_value_series(root, ctx, nr, para, value, selected_ky=targets)
+    if not len(gamma):
+        return None
+    if single:
+        indices = np.unique([int(np.argmin(np.abs(ky - target))) for target in targets])
+        return float(np.mean(gamma[indices]))
+    return float(np.max(gamma))
+
+
+def high_resolution_ratio(root, ctx, nr, para, reference):
+    """An extra comparison level; keep the original baseline denominator."""
+    baseline = ctx['_cgyro_slices'][(str(nr), str(para))]['baseline_value']
+    single = ctx.get('gamma_ref_mode', None) == 'single ky'
+    targets = parse_gamma_ref_ky_values(ctx) if single else []
+    if single and not targets:
+        raise ValueError('Enter at least one ky value for the growth-rate ratio')
+    denominator = _gamma_measure(root, ctx, nr, para, baseline, single, targets)
+    numerator = _gamma_measure(root, ctx, nr, reference['key'], reference['value'], single, targets)
+    if denominator is None or denominator == 0 or numerator is None:
+        return None
+    with np.errstate(over='ignore', invalid='ignore'):
+        ratio = np.float64(numerator) / denominator
+    return float(ratio) if np.isfinite(ratio) else None
+
+
 def get_gamma_ratio_curve(root, ctx, nr, para, para_values):
     """Normalize convergence groups to their exact own baseline.
 
@@ -235,14 +261,9 @@ def get_gamma_ratio_curve(root, ctx, nr, para, para_values):
         numeric_value = float(value)
         if not np.isfinite(numeric_value):
             raise ValueError('Scan-axis values must be finite numbers: {}'.format(para))
-        ky, _, gamma, *_ = collect_value_series(root, ctx, nr, para, value, selected_ky=targets)
-        if not len(gamma):
-            continue
-        if single:
-            indices = np.unique([int(np.argmin(np.abs(ky - target))) for target in targets])
-            gamma_map[numeric_value] = float(np.mean(gamma[indices]))
-        else:
-            gamma_map[numeric_value] = float(np.max(gamma))
+        gamma = _gamma_measure(root, ctx, nr, para, value, single, targets)
+        if gamma is not None:
+            gamma_map[numeric_value] = gamma
     if not gamma_map:
         return None
     available = np.asarray(list(gamma_map))

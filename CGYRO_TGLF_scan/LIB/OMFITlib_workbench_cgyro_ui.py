@@ -22,7 +22,7 @@ from OMFITlib_cgyro_task_manager import TaskManager, confirm_scope
 from OMFITlib_gui_deferred import TabPages, deferred_section
 from OMFITlib_gui_controls import ParameterList, checkbox
 from OMFITlib_gui_api import set_checkbox_value
-from OMFITlib_cgyro_convergence import (BASELINE, DIRECTIONS, CONTENTS as SCAN_CONTENTS,
+from OMFITlib_cgyro_convergence import (BASELINE, DIRECTIONS, REFERENCE_GRID, CONTENTS as SCAN_CONTENTS,
     active as convergence_active, initialize as initialize_convergence, sync_values as sync_convergence_values)
 
 CGYRO_MAIN_TABS = ('input', 'parameters', 'results')
@@ -388,6 +388,17 @@ class CgyroPage:
                         width=10, updateGUI=False, refresh_tree=False, help=parameter_help(name),
                         postcommand=lambda location=None, name=name:
                             self.cgyro_convergence_edited(physics, name, source, controls)), 10)
+        self.ui.Separator('高分辨率参考（额外）')
+        reference = config['high_resolution']
+        reference_path = prefix + "['high_resolution']"
+        checkbox(self.ui, reference_path + "['enabled']", reference, 'enabled',
+                 '增加高分辨率参考曲线', default=True, updateGUI=True, refresh_scope='section', refresh_tree=False)
+        if reference['enabled']:
+            with self.ui.same_row():
+                for name in REFERENCE_GRID:
+                    self.scan_field(self.ui.Entry(reference_path + "[{!r}]".format(name), name,
+                        width=10, updateGUI=False, refresh_tree=False, help=parameter_help(name)), 10)
+            self.label('每个 ky 额外计算此网格；其余参数沿用各方向基准及额外固定项。NE、NXI 以此处为准，相同配置只算一次。')
         self.ui.Separator('单变量检查方向')
         self.label('取值列表会包含本组基准；额外固定项可填字典，例如 E_MAX 组的 {\'N_ENERGY\': 64}。')
         self.label('基准回车后更新对应自动范围；手填取值关闭该方向的“随基准更新”，重新勾选可恢复。')

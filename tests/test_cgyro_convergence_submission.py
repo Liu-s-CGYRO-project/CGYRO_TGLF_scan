@@ -38,13 +38,14 @@ def native_scope():
     return tree, scope
 
 
-def plan_fixture(cases=((1, .33, 'T'),)):
+def plan_fixture(cases=((1, .33, 'T'),), reference=False):
     physics = dict(scan_mode='convergence', kyarr=[i / 10 for i in range(1, 8)],
                    fixed_parameters={}, scale_time_with_ky=False)
     source = test_project.cgyro()
     source.update(N_ENERGY=32, N_XI=48, N_RADIAL=32, N_THETA=32, E_MAX=8,
                   MAX_TIME=1200, DELTA_T=.01, PRINT_STEP=100, ERROR_TOL=1e-4)
     convergence.initialize(physics, source)
+    physics['convergence']['high_resolution']['enabled'] = reference
     # The original 77-point request explicitly specified NE32/48/64.
     physics['convergence']['groups']['N_ENERGY']['values'] = [32, 48, 64]
     root, plan = dict(BATCH_INPUTS={}), []
@@ -156,10 +157,11 @@ class ConvergenceSubmissionTests(unittest.TestCase):
 
     def test_real_staging_loop_freezes_each_direction_input_not_first_direction(self):
         tree, scope = native_scope()
-        root, plan, physics = plan_fixture()
-        selected = [plan[1], plan[-1]]
+        root, plan, physics = plan_fixture(reference=True)
+        selected = [plan[1], plan[-2], plan[-1]]
         selected[0]['convergence_group']['submit_coordinates'] = [[48, .2]]
         selected[1]['convergence_group']['submit_coordinates'] = [[12, .7]]
+        selected[2]['convergence_group']['submit_coordinates'] = [[24, .1]]
         points, sources = scope['convergence_points'](root, selected, physics, 5)
         class Input(test_project.CgyroInput):
             filename = ''
@@ -179,7 +181,7 @@ class ConvergenceSubmissionTests(unittest.TestCase):
             exec(compile(ast.Module(body=[loop], type_ignores=[]), str(SCRIPT), 'exec'), scope)
             frozen = json.loads(json.dumps(dict(convergence_batch=True, points=scope['dir_list'],
                                                point_table=scope['point_table'])))
-            self.assertEqual(_point_index(frozen), ['p000001', 'p000002'])
+            self.assertEqual(_point_index(frozen), ['p000001', 'p000002', 'p000003'])
             texts = []
             for point in scope['dir_list']:
                 with zipfile.ZipFile(Path(directory) / (point+'.zip')) as archive:
@@ -193,6 +195,9 @@ class ConvergenceSubmissionTests(unittest.TestCase):
         self.assertIn('N_ENERGY=64\n', texts[1])
         self.assertIn('E_MAX=12\n', texts[1])
         self.assertEqual(scope['point_table']['p000002']['result_info']['rho'], .33)
+        self.assertIn('N_ENERGY=24\n', texts[2])
+        self.assertIn('N_XI=48\n', texts[2])
+        self.assertEqual(scope['point_table']['p000003']['result_info']['convergence_group']['role'], 'reference')
 
 
 if __name__ == '__main__':

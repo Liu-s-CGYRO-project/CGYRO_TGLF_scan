@@ -1,0 +1,430 @@
+{
+  "version": "1.24.77",
+  "date": "2026-12-03",
+  "environment": "Windows Python 3.12 / Tk; WSL Linux Python 3.10 / Tk 8.6 / X11; native OMFIT source host with explicit adapters",
+  "windows": {
+    "tests": 474,
+    "suites": [
+      {
+        "suite": "test_cgyro_convergence",
+        "tests": 47,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-focused"
+      },
+      {
+        "suite": "test_cgyro_convergence_submission",
+        "tests": 6,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-focused"
+      },
+      {
+        "suite": "test_compare_convergence",
+        "tests": 30,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-focused"
+      },
+      {
+        "suite": "test_convergence_plotting",
+        "tests": 19,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-integration"
+      },
+      {
+        "suite": "test_convergence_ratio",
+        "tests": 7,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-focused"
+      },
+      {
+        "suite": "test_convergence_render",
+        "tests": 19,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-focused"
+      },
+      {
+        "suite": "test_cgyro_callback_imports",
+        "tests": 10,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-integration"
+      },
+      {
+        "suite": "test_cgyro_result_identity",
+        "tests": 54,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-release-checks"
+      },
+      {
+        "suite": "test_gui_tab_pages",
+        "tests": 27,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-integration"
+      },
+      {
+        "suite": "manager_test_manager_startup",
+        "tests": 11,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-ui"
+      },
+      {
+        "suite": "manager_test_ui",
+        "tests": 47,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-supplement"
+      },
+      {
+        "suite": "test_compare",
+        "tests": 55,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-ui"
+      },
+      {
+        "suite": "test_compare_case_selection",
+        "tests": 9,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-ui"
+      },
+      {
+        "suite": "test_font_ui_boundaries",
+        "tests": 7,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-ui"
+      },
+      {
+        "suite": "test_gui_font_performance",
+        "tests": 12,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-ui"
+      },
+      {
+        "suite": "test_gui_open_native",
+        "tests": 8,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-ui"
+      },
+      {
+        "suite": "test_gui_refresh_native",
+        "tests": 34,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-ui"
+      },
+      {
+        "suite": "test_build_project",
+        "tests": 7,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-release-checks"
+      },
+      {
+        "suite": "test_maintenance_tools",
+        "tests": 14,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-release-checks"
+      },
+      {
+        "suite": "test_project",
+        "tests": 46,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-archive"
+      },
+      {
+        "suite": "test_source_escapes",
+        "tests": 2,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-archive"
+      },
+      {
+        "suite": "test_cgyro_archive_reference",
+        "tests": 3,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-reference"
+      }
+    ]
+  },
+  "linux": {
+    "tests": 242,
+    "suites": [
+      {
+        "suite": "manager_test_manager_startup",
+        "tests": 11,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-linux"
+      },
+      {
+        "suite": "manager_test_ui",
+        "tests": 47,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-linux"
+      },
+      {
+        "suite": "test_cgyro_job_recovery",
+        "tests": 42,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-linux"
+      },
+      {
+        "suite": "test_font_ui_boundaries",
+        "tests": 7,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-linux"
+      },
+      {
+        "suite": "test_gui_font_performance",
+        "tests": 12,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-linux"
+      },
+      {
+        "suite": "test_gui_open_native",
+        "tests": 8,
+        "status": "failed",
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [
+          "test_nested_tabs_fit_selected_body_after_local_switches (test_gui_open_native.NativeOpenTests)"
+        ],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-linux"
+      },
+      {
+        "suite": "test_gui_refresh_native",
+        "tests": 34,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-linux"
+      },
+      {
+        "suite": "test_gui_tab_pages",
+        "tests": 27,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-linux"
+      },
+      {
+        "suite": "test_cgyro_collection",
+        "tests": 54,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": [],
+        "log_directory": "dist/convergence-reference-1.24.77-linux-archive"
+      }
+    ]
+  },
+  "known_failure": "Linux test_nested_tabs_fit_selected_body_after_local_switches: input pane height 169 vs requested 331. Identical to recorded 1.24.75 baseline in dist/tglf-axis-ui-baseline-linux and 1.24.76 validation; regular CGYRO input tab, not convergence reference controls.",
+  "environment_retries": [
+    "Windows sandbox disallowed temporary template hard links; manager_test_ui passed outside sandbox.",
+    "Windows Bash preflight unavailable; recovery and collection suites passed under WSL Linux."
+  ],
+  "checks": [
+    "Reference defaults 24/48, original scan and baseline unchanged, configuration deduplication, extra fixed context, range validation and point cap.",
+    "Native staging loop writes separate frozen input cards, verifies ZIP checksums and recovery coordinates.",
+    "Indexed result matching uses full physical input and signed ky; mismatched or missing reference stays absent.",
+    "Real selection and statistics pipeline covers reference spectra and raw export; Agg checks distinct styles and single-ky/ratio/3D guides.",
+    "Selected reference continuation preserves role, grid and archive branch; native Tk edits preserve original baseline and local refresh boundaries."
+  ],
+  "static": {
+    "python_files": 385,
+    "syntax_python39": true,
+    "findings": [
+      {
+        "file": "CGYRO_TGLF_scan/CGYRO_scan/SCRIPTS/subscan_lin_2d_gyro.py",
+        "line": 61,
+        "category": "missing_script_target",
+        "detail": "('PLOTS', 'gyroscan', 'assist', 'changeOMFITgyrogacode.py')",
+        "disabled_entry": false
+      },
+      {
+        "file": "CGYRO_TGLF_scan/CGYRO_scan/SCRIPTS/subscan_lin_gyro.py",
+        "line": 65,
+        "category": "missing_script_target",
+        "detail": "('PLOTS', 'gyroscan', 'assist', 'changeOMFITgyrogacode.py')",
+        "disabled_entry": false
+      },
+      {
+        "file": "CGYRO_TGLF_scan/LIB/OMFITlib_compare_widgets.py",
+        "line": 220,
+        "category": "unknown_omfitx_api",
+        "detail": "refresh_callback",
+        "disabled_entry": false
+      },
+      {
+        "file": "CGYRO_TGLF_scan/LIB/OMFITlib_workbench_cgyro_ui.py",
+        "line": 136,
+        "category": "unknown_omfitx_api",
+        "detail": "refresh_callback",
+        "disabled_entry": false
+      },
+      {
+        "file": "CGYRO_TGLF_scan/LIB/OMFITlib_workbench_cgyro_ui.py",
+        "line": 146,
+        "category": "omfitx_signature",
+        "detail": "got an unexpected keyword argument 'refresh_scope'",
+        "disabled_entry": false
+      },
+      {
+        "file": "CGYRO_TGLF_scan/LIB/OMFITlib_workbench_runtime_ui.py",
+        "line": 226,
+        "category": "unknown_omfitx_api",
+        "detail": "refresh_callback",
+        "disabled_entry": false
+      },
+      {
+        "file": "CGYRO_TGLF_scan/TGLF_scan/TGYRO/GUIS/Plotgui.py",
+        "line": 45,
+        "category": "omfitx_signature",
+        "detail": "got an unexpected keyword argument 'refresh_tree'",
+        "disabled_entry": false
+      }
+    ]
+  },
+  "limitations": [
+    "No live cluster submission or solver physics run.",
+    "No full server OMFIT project save/reopen verification.",
+    "The existing Linux nested input tab height failure remains documented, not counted as passed."
+  ]
+}

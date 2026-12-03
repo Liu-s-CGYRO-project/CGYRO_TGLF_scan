@@ -14,7 +14,7 @@ import os
 import re
 import shutil
 import zipfile
-from OMFITlib_cgyro_archive import (RESULT_INFO_FIELDS, canonical_case_key, case_constants, case_scans, clean_run_id, coordinate_path,
+from OMFITlib_cgyro_archive import (CONVERGENCE_BRANCHES, RESULT_INFO_FIELDS, canonical_case_key, case_constants, case_scans, clean_run_id, coordinate_path,
                                    output_final_time, point_coordinate, result_file, scan_branch, scan_key, solver_state)
 from OMFITlib_cgyro_storage import submission_file, store_result, reference_id, storage_state
 from OMFITlib_cgyro_result_index import (at as index_at, find_record, select_result,
@@ -294,7 +294,7 @@ def continuation_plan(module, token, point_ids, additional_time, selections=None
             group = saved['convergence_group']
             group.setdefault('parameter', saved['scan_axes'][0]['name'])
             group.setdefault('role', 'baseline' if scan_key(source_info) == 'Base case' else 'direction')
-            group.setdefault('storage_branch', 'Base case' if group['role'] == 'baseline' else group['parameter'])
+            group.setdefault('storage_branch', CONVERGENCE_BRANCHES.get(group['role'], group['parameter']))
             group.setdefault('baseline', {})
             group.setdefault('fixed', {})
             group.setdefault('requested', list(saved['scan_axes'][0].get('values', [])))

@@ -4,6 +4,12 @@
 
 `test_transfer_jet_fuel` 默认使用合成的五半径输入。维护者可将 `OMFIT_JET96482_TEST_CARDS` 指向本地历史对照目录（`local_cards.csv`、`three_species.csv`），用同一套断言复核原工程。
 
+## 收敛扫描的额外参考（1.24.77）
+
+`convergence.high_resolution` 保存 enabled/NE/NXI，初始化为 true/24/48；不能把它写入原 baseline 或单变量取值。`jobs` 按完整配置去重，把专用参考记为 `role=reference`、归档键 `High resolution`，实际提交轴仍是 N_ENERGY。原方向的冻结上下文记录 reference_grid，绘图只用该记录和完整输入索引匹配；当前 GUI 设置不能改变旧图语义。
+
+参考解析为独立瞬时视图，不进入普通方向选择及单变量坐标。原基准仍决定增长率比值。频谱/时间/本征函数使用额外曲线；单 ky/比值/3D 单独绘制参考，不能并入原插值。恢复和续算保留 role/branch；作业暂存路径使用真实轴名，发布由 scan_key 映射到专用归档分支。参考不存在时保留原扫描与缺失诊断。
+
 ## 原生 GUI 验证记录与提示
 
 当前可追溯的证据是下表中的**源码快照**，不是对所有 OMFIT 版本的兼容承诺。包内 `version` 字段、用户窗口的 Git describe 文本和实际被修改的源码不能互相代替。本地快照没有 `.git`；太原快照收据未保存 Git 提交，因此不推测提交号，也不把这些快照登记为已验证的发行版本。

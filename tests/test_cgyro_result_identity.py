@@ -129,7 +129,7 @@ class ResultIdentityTests(unittest.TestCase):
         self.assertNotIn(storage.reference_id(ref1), released)
         self.assertEqual(set(record['manifest']['point_table']), {'p000001', 'p000002'})
 
-    def convergence_bindings(self, module):
+    def convergence_bindings(self, module, high_resolution=False):
         bindings, identities = {}, []
         for point, axis, value, ky in (('p000010', 'N_ENERGY', 8, .1), ('p000020', 'N_XI', 4, .2)):
             info, row, reference = self.result(module, 'resume-' + point, ky=ky)
@@ -138,12 +138,17 @@ class ResultIdentityTests(unittest.TestCase):
             # fields, but already records its true independent direction.
             info['convergence_group'] = dict(parameter=axis, baseline={'N_ENERGY': 8, 'N_XI': 4},
                                              requested=[value], shared=[], fixed={})
-            row.update(values={axis: value, 'KY': ky}, result_path=[axis, str(value), 'lin', str(ky)])
+            branch = axis
+            if high_resolution and axis == 'N_ENERGY':
+                branch = 'High resolution'
+                info['convergence_group'].update(role='reference', storage_branch=branch,
+                    reference_grid={'N_ENERGY': 8, 'N_XI': 4})
+            row.update(values={axis: value, 'KY': ky}, result_path=[branch, str(value), 'lin', str(ky)])
             case = {}
-            archive.store_scan(case, {axis: {str(value): {'lin': {str(ky): reference}}}}, info, {point: row})
+            archive.store_scan(case, {branch: {str(value): {'lin': {str(ky): reference}}}}, info, {point: row})
             previous = list(archive.catalog_runs(module, 'Jet', info['case_id']).get('Jet', {}).values())
             archive.install_case(module['RUN_DB'].setdefault('Jet', {}), info['case_id'], archive.combine_cases(previous + [case]))
-            selection = 'scan:' + json.dumps(['Jet', info['case_id'], axis], separators=(',', ':'))
+            selection = 'scan:' + json.dumps(['Jet', info['case_id'], branch], separators=(',', ':'))
             entry = find_record(module, selection)
             bindings[point] = select_result(module, entry, point)
             identities.extend(scan_scope(entry)['coordinates'])
@@ -165,6 +170,20 @@ class ResultIdentityTests(unittest.TestCase):
             self.assertEqual(row['result_info']['convergence_group']['storage_branch'], axis)
             _point_context({'convergence_batch': True}, row, point)
         self.assertNotIn('__RUNS__', module['RUN_DB'])
+
+    def test_high_resolution_continuation_keeps_reference_role_and_own_input(self):
+        from OMFITlib_cgyro_recovery_manifest import _point_context
+        module = {}
+        bindings, scope = self.convergence_bindings(module, high_resolution=True)
+        plan = continuation_plan(module, 'no-parent', ['p000010'], 1., selections=bindings, scope=scope)
+        current, row, _ = prepare_point(module, plan, 'p000010', str(self.base / 'reference-stage'), Input, runtime=self.current)
+        self.assertEqual(row['result_path'][0], 'N_ENERGY')  # Frozen job paths use the true axis.
+        self.assertEqual(archive.scan_key(row['result_info']), 'High resolution')
+        self.assertEqual(current['N_ENERGY'], 8)
+        group = row['result_info']['convergence_group']
+        self.assertEqual(group['role'], 'reference')
+        self.assertEqual(group['reference_grid'], dict(N_ENERGY=8, N_XI=4))
+        _point_context({'convergence_batch': True}, row, 'p000010')
 
     def test_single_direction_continuation_reads_only_selected_result(self):
         import OMFITlib_cgyro_continue as continue_api

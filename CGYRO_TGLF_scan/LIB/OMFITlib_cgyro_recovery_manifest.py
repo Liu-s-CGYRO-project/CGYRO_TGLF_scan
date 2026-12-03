@@ -15,7 +15,7 @@ import os
 import posixpath
 import re
 import zipfile
-from OMFITlib_cgyro_archive import (case_constants, full_point_coordinate,
+from OMFITlib_cgyro_archive import (CONVERGENCE_BRANCHES, case_constants, full_point_coordinate,
                                    identity_key, result_identity)
 
 SIDECAR = '.cgyro_recovery.json'
@@ -105,14 +105,14 @@ def _point_context(manifest, row, point):
                 or not math.isfinite(float(value)) for name, value in values.items()):
             raise ValueError('Invalid frozen convergence parameters: ' + point)
     group = info['convergence_group']
-    if (not isinstance(group, dict) or group.get('role', '') not in ('baseline', 'direction')
+    if (not isinstance(group, dict) or group.get('role', '') not in ('baseline', 'direction', 'reference')
             or not isinstance(group.get('baseline', None), dict)
             or not isinstance(group.get('fixed', None), dict)
             or not isinstance(group.get('requested', None), list)
             or 'submit_coordinates' in group):
         raise ValueError('Invalid frozen convergence group: ' + point)
     parameter = group.get('parameter', '')
-    branch = 'Base case' if group['role'] == 'baseline' else parameter
+    branch = CONVERGENCE_BRANCHES.get(group['role'], parameter)
     axes = info.get('scan_axes', [])
     if (not re.fullmatch(r'[A-Z][A-Z0-9_]*', str(parameter))
             or group.get('storage_branch', '') != branch

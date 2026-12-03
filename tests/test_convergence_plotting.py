@@ -300,8 +300,15 @@ class ConvergencePlottingTests(unittest.TestCase):
         self.assertIn('second', pages[1][0])
 
     def test_real_index_to_selected_spectra_includes_each_correct_baseline(self):
+        from test_compare_convergence import add_scan
+        import tempfile
+        from OMFITlib_compare_cgyro_export import export_selected_linear_spectra
         root, settings = fixture()
         case = indexed_case()
+        for record in case['__SCANS__'].values():
+            for row in record['tasks'].values():
+                row['result_info']['convergence_group']['reference_grid'] = dict(N_ENERGY=24, N_XI=48)
+        add_scan(case, 'High resolution', 'N_ENERGY', [24], [24], role='reference', kys=(-.5, .5))
         for record in case['__SCANS__'].values():
             for row in record['tasks'].values():
                 numeric = row['input_parameters']
@@ -333,12 +340,27 @@ class ConvergencePlottingTests(unittest.TestCase):
         items = plotting.collect_plot_items(root, ctx)
         self.assertEqual(ctx['selected_paras'], {})
         self.assertEqual(ctx['_diagnostics'], [])
-        self.assertEqual(len(items), 6)
+        self.assertEqual(len(items), 8)
         baseline = {item['slice_meta']['axis']: item for item in items if item['value'] == item['slice_meta']['baseline_value']}
         self.assertEqual(set(baseline), {'N_XI', 'E_MAX'})
         self.assertEqual(list(baseline['N_XI']['series'][1]), [32., 32.])
         self.assertEqual(list(baseline['E_MAX']['series'][1]), [64., 64.])
         self.assertEqual(list(baseline['N_XI']['series'][0]), [-.5, .5])
+        references = [item for item in items if item.get('reference')]
+        self.assertEqual(len(references), 2)
+        for item in references:
+            self.assertEqual(list(item['series'][1]), [24., 24.])
+            self.assertEqual(list(item['series'][2]), [48., 48.])
+        with tempfile.TemporaryDirectory() as folder:
+            ctx['export_linear_dir'] = folder
+            output = Path(export_selected_linear_spectra(root, ctx))
+            exported = json.loads((output / 'metadata.json').read_text(encoding='utf-8'))
+            reference_files = [item for item in exported['spectra'] if item['scan_key'] == 'High resolution']
+            self.assertEqual(len(reference_files), 2)
+            for item in reference_files:
+                self.assertEqual(item['coordinates']['N_ENERGY'], 24)
+                self.assertEqual(item['coordinates']['N_XI'], 48)
+                self.assertIn('2.400000000000e+01', (output / item['file']).read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':

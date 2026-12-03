@@ -4,14 +4,14 @@ Plans contain small parameter dictionaries only. They never own result files,
 consult job ancestry, or perform storage maintenance.
 """
 from builtins import (BaseException, KeyError, TypeError, ValueError, all, any, bool, dict, enumerate, float, int, isinstance, len, list,
-                      max, reversed, round, set, sorted, str, tuple)
+                      max, reversed, round, set, sorted, str, sum, tuple)
 from collections import OrderedDict
 from copy import deepcopy
 import math
 import re
 from OMFITlib_cgyro_parameters import FIELDS, constant_parameters, managed_parameter, numeric_source, parameter_value
 from OMFITlib_cgyro_scan_values import MAX_VALUES, ky_values, value_list
-from OMFITlib_cgyro_archive import (RUN_CONTROL_PARAMETERS, catalog_runs, canonical_case_key, case_destination,
+from OMFITlib_cgyro_archive import (CONVERGENCE_BRANCHES, RUN_CONTROL_PARAMETERS, catalog_runs, canonical_case_key, case_destination,
                                    case_scans, case_sources, clean_run_id, point_values, result_identity, scan_key, store_scan)
 from OMFITlib_cgyro_reference import REF, is_native_file, make_reference, metadata_value, validate_reference
 from OMFITlib_cgyro_db import rollback_actions
@@ -23,6 +23,7 @@ DIRECTIONS = OrderedDict([('N_ENERGY', '能量分辨率'), ('N_XI', '俯仰角�
     ('ERROR_TOL', '时间步精度')])
 BASELINE = OrderedDict([('N_ENERGY', 32), ('N_XI', 48), ('N_RADIAL', 32),
                         ('N_THETA', 32), ('E_MAX', 8)])
+REFERENCE_GRID = OrderedDict([('N_ENERGY', 24), ('N_XI', 48)])
 PARAMETER_RTOL, PARAMETER_ATOL = 1e-9, 1e-12
 
 
@@ -85,6 +86,10 @@ def sync_values(physics, name, source=None):
 def initialize(physics, source=None, factory=dict):
     config = physics.setdefault('convergence', factory())
     config.setdefault('reuse_results', True)
+    reference = config.setdefault('high_resolution', factory())
+    reference.setdefault('enabled', True)
+    for name, default in REFERENCE_GRID.items():
+        reference.setdefault(name, default)
     baseline = config.setdefault('baseline', factory())
     fixed = physics.get('fixed_parameters', {})
     for name, default in BASELINE.items():
@@ -107,8 +112,11 @@ def initialize(physics, source=None, factory=dict):
 
 def load_baseline(physics, source, factory=dict):
     """Explicit user action: replace this small baseline and regenerate bounds."""
+    reference = deepcopy(physics.get('convergence', {}).get('high_resolution', {}))
     physics.pop('convergence', None)
-    return initialize(physics, source, factory)
+    config = initialize(physics, source, factory)
+    config['high_resolution'].update(reference)
+    return config
 
 
 def _numbers(values, source, caption):
@@ -240,7 +248,51 @@ def jobs(physics, source, dimensions, batch_key):
             result.append(dict(physics=group['physics'], dimensions=1,
                                batch_key=str(batch_key) + ':convergence:' + name,
                                convergence_group=metadata))
+    _reference_jobs(result, plans, physics['convergence']['high_resolution'], source, batch_key)
+    if sum(len(job['physics']['1d']['Range']) for job in result) * len(ky_values(physics)) > MAX_VALUES:
+        raise ValueError('含高分辨率参考的收敛计划超过 10000 点，请缩小取值范围。')
     return result
+
+
+def _reference_jobs(result, plans, reference, source, batch_key):
+    """One extra spectrum per distinct fixed context, without duplicating a scan point."""
+    if not reference.get('enabled', False):
+        return
+    grid = _numbers({name: reference[name] for name in REFERENCE_GRID}, source, '高分辨率参考')
+    constants = constant_parameters(plans[0]['physics'])
+    for name, value in grid.items():
+        if name in constants and not same_value(constants[name], value):
+            raise ValueError('高分辨率参考的 ' + name + ' 与 constant 固定值冲突。')
+
+    def configuration(controls, value):
+        values = numeric_source(source)
+        values.update({name: parameter_value(name, item['value']) for name, item in
+                       controls.get('fixed_parameters', {}).items() if item.get('enabled', False)})
+        values.update(constant_parameters(controls))
+        values[controls['1d']['Para']] = value
+        return tuple(sorted(values.items()))
+
+    seen = {configuration(job['physics'], value) for job in result for value in job['physics']['1d']['Range']}
+    for job in result:
+        job['convergence_group']['reference_grid'] = dict(grid)
+    for group in plans:
+        controls = deepcopy(group['physics'])
+        axis = group['parameter']
+        controls['fixed_parameters'][axis] = dict(enabled=True, value=group['requested'][0])
+        for name, value in grid.items():
+            controls['fixed_parameters'][name] = dict(enabled=True, value=value)
+        controls['1d'] = dict(Para='N_ENERGY', Range=[grid['N_ENERGY']])
+        identity = configuration(controls, grid['N_ENERGY'])
+        if identity in seen:
+            continue
+        seen.add(identity)
+        branch = CONVERGENCE_BRANCHES['reference']
+        metadata = dict(parameter='N_ENERGY', baseline=deepcopy(group['baseline']),
+                        requested=[grid['N_ENERGY']], shared=[], fixed=dict(group['fixed'], **grid),
+                        role='reference', storage_branch=branch, reference_grid=dict(grid))
+        result.append(dict(physics=controls, dimensions=1,
+                           batch_key=str(batch_key) + ':convergence:reference:' + str(len(result)),
+                           convergence_group=metadata))
 
 
 def _cached_parameters_match(info, row, requested):

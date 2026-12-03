@@ -11,7 +11,7 @@ from OMFITlib_compare_cgyro_selection import (
     build_context, _combine_nr_on_single_page, _iter_selected_parameter_items,
     _has_any_selected_parameters, parse_float_list_text)
 from OMFITlib_compare_cgyro_data import (
-    collect_value_series, collect_time_series, build_param_cloud, get_gamma_ratio_curve, diagnostic,
+    collect_value_series, collect_time_series, build_param_cloud, get_gamma_ratio_curve, high_resolution_ratio, diagnostic,
     compute_freq_stats, filter_single_ky, normalize_if_needed)
 from OMFITlib_compare_cgyro_eigen import (
     collect_eigen_entries_for_value, extract_eigen_curve, flatten_balloon_field,
@@ -61,7 +61,37 @@ def collect_plot_items(root, ctx):
                         series = collect_value_series(root, ctx, nr, para, value)
                         if len(series[0]):
                             items.append(dict(identity, value=value, series=series))
+            items.extend(_reference_items(root, ctx, identity))
     return items
+
+
+def _reference_items(root, ctx, identity):
+    """Load the extra spectrum separately from the one-variable scan coordinates."""
+    reference = identity['slice_meta'].get('reference', {})
+    if not reference:
+        return []
+    nr, key, value = identity['nr'], reference['key'], reference['value']
+    item = dict(identity, reference=reference, value=value)
+    if ctx.get('plot_time_traces', False):
+        return [dict(item, trace=trace) for trace in collect_time_series(root, ctx, nr, key, value)]
+    if ctx['plot_gamma_ratio']:
+        ratio = high_resolution_ratio(root, ctx, nr, identity['para'], reference)
+        return [] if ratio is None else [dict(item, reference_ratio=ratio)]
+    if ctx['single_ky'] or ctx['plot_3d']:
+        cloud = build_param_cloud(root, ctx, nr, key, [value])
+        return [dict(item, cloud=cloud)] if len(cloud[0]) else []
+    if ctx['plot_eigen_ball']:
+        result = []
+        for entry in collect_eigen_entries_for_value(root, ctx, nr, key, value):
+            try:
+                curve = extract_eigen_curve(entry['datadir'])
+                if curve is not None:
+                    result.append(dict(item, ky=entry['ky'], eigen=curve))
+            except (KeyError, IndexError, TypeError, ValueError) as error:
+                diagnostic(ctx, nr, key, value, error, ky=entry['ky'])
+        return result
+    series = collect_value_series(root, ctx, nr, key, value)
+    return [dict(item, series=series)] if len(series[0]) else []
 
 
 def group_plot_pages(items, ctx):

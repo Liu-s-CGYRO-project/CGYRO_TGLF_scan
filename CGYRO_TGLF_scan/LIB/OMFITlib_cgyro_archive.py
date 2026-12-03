@@ -29,6 +29,7 @@ RESULT_INFO_FIELDS = ('runid', 'case_id', 'source_nr', 'rho', 'ion_case', 'scan_
                       'scan_dimensions', 'fixed_parameters', 'constant_parameters', 'numeric_parameters', 'scale_time_with_ky',
                       'runtime', 'server', 'case_tag', 'run_token', 'convergence_group')
 MAX_ARCHIVE_KEY_BYTES = 200  # Native OMFIT saves tree keys as directory components (NAME_MAX=255).
+CONVERGENCE_BRANCHES = {'baseline': 'Base case', 'reference': 'High resolution'}
 
 
 def clean_run_id(value):
@@ -288,8 +289,8 @@ def scan_key(info, fallback=''):
     the same first axis, linked axes and the ky-only fixed reference coordinate.
     """
     group = info.get('convergence_group', {})
-    if group.get('role', '') == 'baseline':
-        return 'Base case'
+    if group.get('role', '') in CONVERGENCE_BRANCHES:
+        return CONVERGENCE_BRANCHES[group['role']]
     axes = info.get('scan_axes', [])
     if info.get('scan_dimensions', None) == 0 or (axes and all(axis.get('fixed', False) for axis in axes)):
         return 'KY_ONLY'

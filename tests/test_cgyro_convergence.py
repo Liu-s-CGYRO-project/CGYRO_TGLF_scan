@@ -36,6 +36,7 @@ def fixture():
     physics = dict(scan_mode='convergence', kyarr=[i / 10 for i in range(1, 8)],
                    fixed_parameters={}, scale_time_with_ky=False)
     convergence.initialize(physics, source)
+    physics['convergence']['high_resolution']['enabled'] = False
     # Retain the original user-specified 77-point plan independently of GUI defaults.
     physics['convergence']['groups']['N_ENERGY']['values'] = [32, 48, 64]
     return source, physics
@@ -76,6 +77,70 @@ def indexed_group(module, runid, caseid, source, controls, values=None, group=No
 
 
 class ConvergenceTests(unittest.TestCase):
+    def test_extra_reference_keeps_all_original_scan_inputs_and_adds_one_spectrum(self):
+        source, physics = fixture()
+        physics['convergence']['baseline'].update(N_ENERGY=12, N_XI=36)
+        before = copy.deepcopy(source)
+        ordinary = convergence.jobs(physics, source, 1, '1')
+        physics['convergence']['high_resolution']['enabled'] = True
+        jobs = convergence.jobs(physics, source, 1, '1')
+        for old, new in zip(ordinary, jobs):
+            self.assertEqual(old['physics'], new['physics'])
+            self.assertEqual(old['convergence_group'], {key: value for key, value in
+                new['convergence_group'].items() if key != 'reference_grid'})
+        extra = jobs[len(ordinary):]
+        self.assertEqual(len(extra), 1)
+        card = copy.deepcopy(source)
+        apply_parameters(card, extra[0]['physics'], 1)
+        card.update(N_ENERGY=extra[0]['physics']['1d']['Range'][0])
+        self.assertEqual((card['N_ENERGY'], card['N_XI']), (24, 48))
+        self.assertEqual(extra[0]['convergence_group']['role'], 'reference')
+        self.assertEqual(archive.scan_key({'convergence_group': extra[0]['convergence_group']}), 'High resolution')
+        self.assertEqual(len(ky_values(extra[0]['physics'])), 7)
+        self.assertEqual(source, before)
+        self.assertEqual(physics['convergence']['baseline']['N_ENERGY'], 12)
+
+    def test_reference_reuses_identical_planned_input_and_keeps_distinct_fixed_context(self):
+        source, physics = fixture()
+        config = physics['convergence']
+        config['high_resolution']['enabled'] = True
+        config['groups']['N_ENERGY']['values'].append(24)
+        self.assertFalse(any(job['convergence_group']['role'] == 'reference'
+                             for job in convergence.jobs(physics, source, 1, '1')))
+        config['groups']['N_RADIAL']['fixed'] = {'E_MAX': 10}
+        extra = [job for job in convergence.jobs(physics, source, 1, '1')
+                 if job['convergence_group']['role'] == 'reference']
+        self.assertEqual(len(extra), 1)
+        self.assertEqual(extra[0]['physics']['fixed_parameters']['E_MAX']['value'], 10)
+        config['high_resolution'].update(N_ENERGY=32, N_XI=48)
+        config['groups']['N_RADIAL']['fixed'] = {}
+        self.assertFalse(any(job['convergence_group']['role'] == 'reference'
+                             for job in convergence.jobs(physics, source, 1, '1')))
+
+    def test_reference_defaults_and_independent_user_settings_survive_reload(self):
+        source, physics = fixture()
+        del physics['convergence']
+        config = convergence.initialize(physics, source)
+        self.assertEqual(config['high_resolution'], dict(enabled=True, N_ENERGY=24, N_XI=48))
+        config['high_resolution'].update(enabled=False, N_ENERGY=48, N_XI=96)
+        saved = copy.deepcopy(config['high_resolution'])
+        config = convergence.load_baseline(physics, dict(source, N_ENERGY=16))
+        self.assertEqual(config['high_resolution'], saved)
+        reopened = json.loads(json.dumps(physics))
+        self.assertEqual(convergence.initialize(reopened, source)['high_resolution'], saved)
+
+    def test_reference_invalid_grid_and_point_limit_are_checked_before_submission(self):
+        source, physics = fixture()
+        config = physics['convergence']['high_resolution']
+        config['enabled'] = True
+        for value in (0, -2, 24.5, True, float('nan')):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                config['N_ENERGY'] = value
+                convergence.jobs(physics, source, 1, '1')
+        config['N_ENERGY'] = 24
+        with patch.object(convergence, 'MAX_VALUES', 77), self.assertRaisesRegex(ValueError, '高分辨率'):
+            convergence.jobs(physics, source, 1, '1')
+
     def test_range_defaults_follow_the_current_grid_and_keep_integer_candidates(self):
         for name, center, expected in (
                 ('N_ENERGY', 16, [12, 16, 20]), ('N_ENERGY', 32, [24, 32, 40]),

@@ -73,6 +73,45 @@ def scaled_fixture():
 
 
 class ConvergenceReferenceTests(unittest.TestCase):
+    def test_reference_resolves_complete_coordinates_without_becoming_scan_values(self):
+        case = fixture()
+        for scan in case['__SCANS__'].values():
+            scan['info']['convergence_group']['reference_grid'] = dict(N_ENERGY=24, N_XI=48)
+            for row in scan['tasks'].values():
+                row['result_info']['convergence_group']['reference_grid'] = dict(N_ENERGY=24, N_XI=48)
+        add_scan(case, 'High resolution', 'N_ENERGY', [24], [24], role='reference', kys=(-.5, .5))
+        saved = copy.deepcopy(case)
+        view, selections, metadata, issues = convergence_case_view(case)
+        self.assertEqual(len(selections), 3)
+        self.assertEqual(issues, [])
+        for token in selections:
+            reference = metadata[token]['reference']
+            self.assertEqual(set(view[reference['key']][24]['lin']), {-.5, .5})
+            self.assertEqual(view[reference['key']][24]['lin'][.5], case['High resolution']['24']['lin']['0.5'])
+            self.assertNotIn(reference['key'], selections)
+        self.assertEqual(case, saved)
+        # Wrong E_MAX cannot be borrowed even though NE/NXI/ky and point numbers agree.
+        for row in case['__SCANS__']['High resolution']['tasks'].values():
+            row['input_parameters']['E_MAX'] = 9
+        view, _, metadata, issues = convergence_case_view(case)
+        self.assertTrue(any('高分辨率参考' in issue for issue in issues))
+        for token in selections:
+            self.assertEqual(view[metadata[token]['reference']['key']][24]['lin'], {})
+
+    def test_reference_can_use_existing_direction_and_missing_ky_stays_missing(self):
+        case = {}
+        add_scan(case, 'N_ENERGY', 'N_ENERGY', [24, 48], [32, 24, 48], kys=(.5,))
+        add_scan(case, 'Base case', 'N_ENERGY', [32], [32], role='baseline', kys=(-.5, .5))
+        rows = case['__SCANS__']['N_ENERGY']['tasks']
+        for row in rows.values():
+            row['result_info']['convergence_group']['reference_grid'] = dict(N_ENERGY=24, N_XI=48)
+        view, selections, metadata, issues = convergence_case_view(case)
+        token = next(iter(selections))
+        ref = metadata[token]['reference']
+        self.assertEqual(set(view[ref['key']][24]['lin']), {.5})
+        self.assertEqual(view[ref['key']][24]['lin'][.5], case['N_ENERGY']['24']['lin']['0.5'])
+        self.assertTrue(any('高分辨率参考' in issue and 'KY=-0.5' in issue for issue in issues))
+
     def test_available_directions_exclude_missing_owners_and_uncollected_values(self):
         case = fixture()
         case['N_XI'].clear()  # Index exists, but this case cannot resolve its results.
