@@ -198,6 +198,83 @@ class NativeTabsTests(unittest.TestCase):
         self.assertIs(self.header, header)
         self.assertEqual(self.host.updates, [])
 
+    def test_tglf_logical_axes_follow_native_parameter_and_dimension_selections(self):
+        from OMFITlib_tglf_workbench import initialize, plan
+        from OMFITlib_tglf_workbench_ui import TGLFWorkbench
+        self.host.tree.update(SETTINGS={'WORKBENCH': {}}, TGLF_scan={
+            'TGLF': {'FILES': {'input.tglf': dict(NS=2, USE_BPAR=False, USE_MHD_RULE=False)}}})
+        settings, _ = initialize(self.host.tree)
+        settings.update(source='current', mode='1d', parameter1='USE_BPAR', value_mode1='range',
+                        scan_start1=0, scan_end1=1, scan_count1=2,
+                        parameter2='USE_MHD_RULE', value_mode2='factor',
+                        parameter3='USE_BPER', value_mode3='factor')
+        prefix = "root['SETTINGS']['WORKBENCH']['tglf']"
+        def render(ui):
+            self.header = ui.Label('Header')
+            self.controls = {}
+            for kind in ('Entry', 'ComboBox'):
+                constructor = getattr(ui, kind)
+                def capture(path, *args, constructor=constructor, **kwargs):
+                    control = constructor(path, *args, **kwargs)
+                    self.controls[path] = control
+                    return control
+                setattr(ui, kind, capture)
+            view = SimpleNamespace(root=self.host.tree, actions=SimpleNamespace(factory=dict), ui=ui,
+                prefix="root['SETTINGS']['WORKBENCH']", label=ui.Label, cgyro_checkbox=lambda *args: None)
+            self.workbench = TGLFWorkbench(view)
+            def page(key):
+                self.workbench.load_selection()
+                if key == 'edit':
+                    self.controls = {}
+                    self.workbench.scan_settings()
+                else:
+                    ui.Label('Run preview')
+            self.pages = TabPages(ui, dict(edit='Scan', run='Run'), self.state, 'page', page)
+        self.host.render(render)
+        header = self.header
+        def choose(key, value):
+            combo = self.controls[prefix + "[{!r}]".format(key)]
+            combo.set(value)
+            combo.event_generate('<<ComboboxSelected>>')
+            self.host.drain()
+        def check_axis(index):
+            suffix = str(index)
+            self.assertEqual(self.controls[prefix + "['value_mode" + suffix + "']"].get(), '实际值范围')
+            self.assertNotIn('原值倍数', self.controls[prefix + "['value_mode" + suffix + "']"].cget('values'))
+            for key, expected in (('start', '0'), ('end', '1'), ('count', '2')):
+                self.assertEqual(self.controls[prefix + "['scan_" + key + suffix + "']"].get(), expected)
+        choose('mode', '二维参数扫描')
+        check_axis(1)
+        check_axis(2)
+        self.assertEqual(plan(self.host.tree, settings)['total'], 4)
+        choose('parameter2', 'BETAE')
+        self.assertIn('原值倍数', self.controls[prefix + "['value_mode2']"].cget('values'))
+        choose('value_mode2', '原值倍数')
+        for key, value in (('scan_start2', '3'), ('scan_end2', '7'), ('scan_count2', '5')):
+            entry = self.controls[prefix + "[{!r}]".format(key)]
+            entry.delete(0, 'end')
+            entry.insert(0, value)
+            self.host.submit_entry(entry)
+            self.host.drain()
+        choose('parameter2', 'USE_MHD_RULE')
+        check_axis(1)
+        check_axis(2)
+        choose('mode', '三维参数扫描')
+        check_axis(3)
+        self.assertEqual(plan(self.host.tree, settings)['total'], 8)
+        choose('value_mode2', '指定数值列表')
+        entry = self.controls[prefix + "['values2']"]
+        entry.delete(0, 'end')
+        entry.insert(0, '[1]')
+        self.host.submit_entry(entry)
+        self.host.drain()
+        self.select('run')
+        self.select('edit')
+        self.assertEqual(self.controls[prefix + "['value_mode2']"].get(), '指定数值列表')
+        self.assertEqual(plan(self.host.tree, settings)['axes'][1]['values'], [True])
+        self.assertIs(self.header, header)
+        self.assertEqual(self.host.updates, [])
+
     def test_combo_only_rebuilds_edit_section_and_layout_does_not_accumulate(self):
         self.build()
         header, footer, notebook = self.header, self.footer, self.pages.notebook

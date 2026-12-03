@@ -1,7 +1,7 @@
 {
   "format": "omfit-code-project-v1",
-  "version": "1.24.75",
-  "parent_release": "1.24.74",
+  "version": "1.24.76",
+  "parent_release": "1.24.75",
   "source_project": "CGYRO_99949_compare_refactored.zip",
   "modules": [
     "CGYRO_TGLF_scan",
@@ -248,7 +248,7 @@
     "CGYRO_TGLF_scan/DOCS/RESULT_STORAGE.md": "d51c3bf084e81e4f38f0614911e8a1652d5994d5989126de5dabc924e90a7b9a",
     "CGYRO_TGLF_scan/DOCS/SCAN_VALUES.md": "d22e18550c0a411a77827f75a868cd16174d4efa32a847845547802e9712d7da",
     "CGYRO_TGLF_scan/DOCS/TASK_CLEANUP.md": "baa45763abfa4593aa94d6b0c97ae206ad3217ef648d6cd94bbe230c2a0565e2",
-    "CGYRO_TGLF_scan/DOCS/TGLF_PARAMETERS.md": "55651a71180980e3635234754ab6b7a6996f22712eeb49ef39a6a0b3fcea03f6",
+    "CGYRO_TGLF_scan/DOCS/TGLF_PARAMETERS.md": "6c763bf1f7a22be4e0fdc825ac6158373b04a1c1ac5ab07d764a9fbd21a53c1d",
     "CGYRO_TGLF_scan/DOCS/TGLF_RESULT_STORAGE.md": "61e4849af6c12649b31d231267c075ddf751636798bd441c2c82a35406bc17cb",
     "CGYRO_TGLF_scan/GUIS/CGYRO_controls.py": "f5adeaa9cdbc54261fe8ab5eb3c7f81581188a830dfdb2f9ef3ca516e8080f72",
     "CGYRO_TGLF_scan/GUIS/CGYRO_results.py": "1fb067e5ee0ef45fb560fdcd2b7ab35694bba6ef7cfef80bd4a637825c02bfc2",
@@ -358,7 +358,7 @@
     "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_preparation.py": "f674143d9bd07179ed09603c0e03240fd81356c4b18a915bab322e252d5134e5",
     "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_records.py": "9295d218cef6f6cebbc50d0d1e186963b80bb0d1628c801bfe5cbb9656232c7c",
     "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_workbench.py": "57cc7b2859bee9193f974ea45089a0e4f11ce6fd9b95fa694599a298b6527c69",
-    "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_workbench_ui.py": "83f11f20eb9f65039c76f16cbc02abc5ef9180d501094d34c080003cf4b6b8c3",
+    "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_workbench_ui.py": "034ce3959cdd37a85e08f248fb33306ce18d468cf86dfd429ddb1e38abcfee6a",
     "CGYRO_TGLF_scan/LIB/OMFITlib_tk_callbacks.py": "82e9c366c18b3363f7ede25f0eb58b5bfdc4b39c94545bf908e4ea0195b7d4c3",
     "CGYRO_TGLF_scan/LIB/OMFITlib_transfer_presets.py": "5c562816e1f050bcf343e8e258742f92b6517933770a2d6e81fed02432971674",
     "CGYRO_TGLF_scan/LIB/OMFITlib_transfer_schemes.py": "0ee36d03a1c7a94c18ba54e50ae74d6457b0a1c25095961135fa9490691211db",

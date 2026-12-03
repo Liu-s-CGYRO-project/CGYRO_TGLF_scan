@@ -45,6 +45,27 @@ class TGLFWorkbench:
         self.reference = (self.selected or self.available or [None])[0]
         seed = generation_seed(self.root) if self.settings['source'] == 'radial' else None
         self.source = read(self.root, self.reference['path'], {}) if self.reference else (seed if seed is not None else {})
+        mode = self.settings['mode']
+        if mode in ('1d', '2d', '3d'):
+            for index in range(1, int(mode[0]) + 1):
+                self.prepare_scan_axis(index)
+
+    def prepare_scan_axis(self, index, reset=False):
+        """Seed logical axes when selected, or repair an old multiplier mode."""
+        suffix = str(index)
+        name = self.settings['parameter' + suffix]
+        logical = logical_parameter(name, self.source.get(name, None))
+        mode = self.settings['value_mode' + suffix]
+        if logical and (reset or mode == 'factor'):
+            if mode == 'list':
+                self.settings['values' + suffix] = [0, 1]
+            else:
+                self.settings.update({'value_mode' + suffix: 'range', 'scan_start' + suffix: 0,
+                                      'scan_end' + suffix: 1, 'scan_count' + suffix: 2})
+        return logical
+
+    def scan_parameter_changed(self, index, previous):
+        self.prepare_scan_axis(index, reset=self.settings['parameter' + str(index)] != previous)
 
     def label(self, text):
         return self.view.label(text)
@@ -180,23 +201,28 @@ class TGLFWorkbench:
         if mode in ('1d', '2d', '3d'):
             for index in range(1, int(mode[0]) + 1):
                 name = self.settings['parameter' + str(index)]
+                logical = self.prepare_scan_axis(index)
                 self.ui.ComboBox(self.prefix + "['parameter{}']".format(index), choices,
                                  '扫描参数 {}'.format(index), state='readonly', updateGUI=True,
+                                 postcommand=lambda location=None, index=index, previous=name: self.scan_parameter_changed(index, previous),
                                  help=parameter_help(self.settings['parameter' + str(index)], self.source), refresh_tree=False)
+                value_modes = {'实际值范围': 'range', '指定数值列表': 'list'} if logical else {
+                    '原值倍数': 'factor', '实际值范围': 'range', '指定数值列表': 'list'}
                 self.ui.ComboBox(self.prefix + "['value_mode{}']".format(index),
-                    {'原值倍数': 'factor', '实际值范围': 'range', '指定数值列表': 'list'},
+                    value_modes,
                     '取值方式', state='readonly', updateGUI=True,
-                    help='原值倍数与 OMFIT 原生扫描一致；多半径时分别乘以每个输入的原值。', refresh_tree=False)
+                    help=('逻辑参数按实际值扫描：0 为 F，1 为 T。' if logical else
+                          '原值倍数与 OMFIT 原生扫描一致；多半径时分别乘以每个输入的原值。'), refresh_tree=False)
                 if self.settings['value_mode' + str(index)] == 'list':
                     self.ui.Entry(self.prefix + "['values{}']".format(index), '取值列表', width=30,
-                                  updateGUI=False, help=('逻辑参数填 [0, 1] 或 [False, True]。' if logical_parameter(name, values.get(name, None))
+                                  updateGUI=False, help=('逻辑参数填 [0, 1] 或 [False, True]。' if logical
                                                          else '例如 [0.5, 1, 1.5]；仅计算所列值。'), refresh_tree=False)
                 else:
                     with self.ui.same_row():
                         self.ui.Entry(self.prefix + "['scan_start{}']".format(index), '起点', width=8, updateGUI=False, refresh_tree=False)
                         self.ui.Entry(self.prefix + "['scan_end{}']".format(index), '终点', width=8, updateGUI=False, refresh_tree=False)
                         self.ui.Entry(self.prefix + "['scan_count{}']".format(index), '点数', width=8, updateGUI=False, refresh_tree=False)
-                if logical_parameter(name, values.get(name, None)):
+                if logical:
                     self.label('逻辑参数：0 → F，1 → T；实际值范围可填起点 0、终点 1、点数 2。')
         elif mode == 'uq':
             self.ui.Entry(self.prefix + "['uq_count']", '参数数量', width=8, updateGUI=True,

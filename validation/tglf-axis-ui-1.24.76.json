@@ -1,0 +1,194 @@
+{
+  "version": "1.24.76",
+  "date": "2026-12-03",
+  "environment": "Windows Python 3.12 / native Tk; WSL Linux Python 3.10 / Tk 8.6 / X11; OMFIT source with explicit test adapters",
+  "windows": {
+    "tests": 290,
+    "suites": [
+      {
+        "suite": "test_gui_tab_pages",
+        "tests": 27,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": []
+      },
+      {
+        "suite": "test_project",
+        "tests": 46,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": []
+      },
+      {
+        "suite": "test_tglf_native_storage",
+        "tests": 27,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": []
+      },
+      {
+        "suite": "test_tglf_parameters",
+        "tests": 48,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": []
+      },
+      {
+        "suite": "test_build_project",
+        "tests": 7,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": []
+      },
+      {
+        "suite": "test_maintenance_tools",
+        "tests": 14,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": []
+      },
+      {
+        "suite": "test_source_escapes",
+        "tests": 2,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": []
+      },
+      {
+        "suite": "manager_test_manager_startup",
+        "tests": 11,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": []
+      },
+      {
+        "suite": "manager_test_ui",
+        "tests": 47,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": []
+      },
+      {
+        "suite": "test_font_ui_boundaries",
+        "tests": 7,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": []
+      },
+      {
+        "suite": "test_gui_font_performance",
+        "tests": 12,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": []
+      },
+      {
+        "suite": "test_gui_open_native",
+        "tests": 8,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": []
+      },
+      {
+        "suite": "test_gui_refresh_native",
+        "tests": 34,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": []
+      }
+    ]
+  },
+  "linux": {
+    "tests": 35,
+    "suites": [
+      {
+        "suite": "test_gui_open_native",
+        "tests": 8,
+        "status": "failed",
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [
+          "test_nested_tabs_fit_selected_body_after_local_switches (test_gui_open_native.NativeOpenTests)"
+        ],
+        "environment_errors": []
+      },
+      {
+        "suite": "test_gui_tab_pages",
+        "tests": 27,
+        "status": "passed",
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "environment_errors": []
+      }
+    ],
+    "baseline_version": "1.24.75",
+    "baseline_commit": "695191ce49cd244ddc58d6bdb8d1a94549cbd67e",
+    "baseline": [
+      {
+        "suite": "test_gui_open_native",
+        "tests": 8,
+        "status": "failed",
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [
+          "test_nested_tabs_fit_selected_body_after_local_switches (test_gui_open_native.NativeOpenTests)"
+        ],
+        "environment_errors": []
+      }
+    ],
+    "known_failure": "Existing CGYRO nested-tab height assertion repeats with the previous release in the same Linux environment; the TGLF open/resize/reopen and parameter-axis event tests pass."
+  },
+  "regression": {
+    "screenshot_fixture": "Five radii, USE_BPAR x USE_MHD_RULE, 20 inputs with four exact bool combinations per radius; original input cards unchanged",
+    "native_controls": "1d to 2d to 3d; numeric-to-logical selection; factor option absent; explicit single-value list survives tab changes",
+    "persistence": "JSON save/reopen of settings; not a full OMFIT project save/reopen"
+  },
+  "static": {
+    "python39_files": 385,
+    "existing_compatibility_findings": 7
+  },
+  "limits": "No cluster job or complete server OMFIT session was run. Linux uses Python 3.10, with separate Python 3.9 syntax checks."
+}

@@ -311,6 +311,80 @@ class TGLFParametersTest(unittest.TestCase):
         messages = ' '.join(str(call.args) for call in workbench.view.label.call_args_list)
         self.assertIn('0 → F，1 → T', messages)
 
+    def test_two_boolean_axes_repair_saved_multiplier_and_submit_twenty_points(self):
+        self.root['TGLF_scan']['input.tglf'] = {
+            rho: dict(self.source, USE_BPAR=False, USE_MHD_RULE=False)
+            for rho in (.5, .5875, .675, .7625, .85)}
+        self.settings.update(source='radial', radius_mode='all', mode='2d',
+                             parameter1='USE_BPAR', value_mode1='range',
+                             scan_start1=0, scan_end1=1, scan_count1=2,
+                             parameter2='USE_MHD_RULE', value_mode2='factor',
+                             scan_start2=0, scan_end2=1, scan_count2=2)
+        before = copy.deepcopy(self.root['TGLF_scan']['input.tglf'])
+        workbench, _ = self.workbench()
+        self.assertEqual(self.settings['value_mode2'], 'range')
+        workbench.scan_settings()
+        prepared = plan(self.root, self.settings)
+        self.assertEqual(prepared['total'], 20)
+        inputs = self.execute(prepared)
+        for index in range(0, 20, 4):
+            self.assertEqual([(row['USE_BPAR'], row['USE_MHD_RULE']) for row in inputs[index:index+4]],
+                             [(False, False), (False, True), (True, False), (True, True)])
+        self.assertTrue(all(type(row['USE_BPAR']) is bool and type(row['USE_MHD_RULE']) is bool for row in inputs))
+        self.assertEqual(self.root['TGLF_scan']['input.tglf'], before)
+
+    def test_each_new_boolean_axis_resets_numeric_values_without_changing_other_axes(self):
+        self.settings.update(mode='3d', parameter1='SAT_RULE', value_mode1='list', values1=[1, 3],
+                             parameter2='BETAE', value_mode2='range', scan_start2=4, scan_end2=9, scan_count2=5,
+                             parameter3='XNUE', value_mode3='list', values3=[.1, .2, .3])
+        workbench, _ = self.workbench()
+        self.settings['parameter2'] = 'USE_MHD_RULE'
+        workbench.scan_parameter_changed(2, 'BETAE')
+        self.assertEqual([self.settings['scan_' + key + '2'] for key in ('start', 'end', 'count')], [0, 1, 2])
+        self.settings['parameter3'] = 'USE_BPER'
+        workbench.scan_parameter_changed(3, 'XNUE')
+        self.assertEqual(self.settings['value_mode3'], 'list')
+        self.assertEqual(self.settings['values3'], [0, 1])
+        self.assertEqual(self.settings['values1'], [1, 3])
+        self.assertEqual(self.settings['value_mode1'], 'list')
+        self.assertEqual(plan(self.root, self.settings)['total'], 8)
+
+    def test_logical_axis_refresh_and_same_parameter_keep_explicit_subsets(self):
+        self.settings.update(mode='3d', parameter1='USE_BPAR', value_mode1='range',
+                             scan_start1=1, scan_end1=0, scan_count1=2,
+                             parameter2='USE_MHD_RULE', value_mode2='list', values2=[1],
+                             parameter3='USE_BPER', value_mode3='range',
+                             scan_start3=0, scan_end3=0, scan_count3=1)
+        workbench, _ = self.workbench()
+        for index in (1, 2, 3):
+            workbench.scan_parameter_changed(index, self.settings['parameter' + str(index)])
+        workbench.load_selection()
+        workbench.scan_settings()
+        self.root['SETTINGS']['WORKBENCH']['tglf'] = json.loads(json.dumps(self.settings))
+        reopened, _ = self.workbench()
+        prepared = plan(self.root, reopened.settings)
+        self.assertEqual([axis['values'] for axis in prepared['axes']], [[True, False], [True], [False]])
+        reopened.settings['values2'] = [.5]
+        reopened.load_selection()
+        with self.assertRaisesRegex(ValueError, '0/1'):
+            plan(self.root, reopened.settings)
+
+    def test_dimension_switch_prepares_new_boolean_axes_and_preserves_numeric_factor(self):
+        self.settings.update(mode='1d', parameter1='RLTS_1', value_mode1='factor',
+                             scan_start1=.5, scan_end1=1.5, scan_count1=3,
+                             parameter2='USE_MHD_RULE', value_mode2='factor',
+                             parameter3='USE_BPER', value_mode3='factor')
+        workbench, _ = self.workbench()
+        self.assertEqual(self.settings['value_mode2'], 'factor')  # Inactive axis is not edited.
+        self.settings['mode'] = '2d'
+        workbench.load_selection()
+        self.assertEqual(self.settings['value_mode2'], 'range')
+        self.assertEqual(self.settings['value_mode3'], 'factor')
+        self.settings['mode'] = '3d'
+        workbench.load_selection()
+        self.assertEqual([axis['values'] for axis in plan(self.root, self.settings)['axes']],
+                         [[2., 4., 6.], [False, True], [False, True]])
+
     def test_uq_seeds_omitted_field_but_not_all_defaults(self):
         self.settings.update(dict(mode='uq', uq_count=1, samples=2, uq={'0': {'name': 'XNUE', 'mean': .1, 'std': .02}}))
         prepared = plan(self.root, self.settings)
