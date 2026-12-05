@@ -190,7 +190,7 @@ ui.Button('编辑…', lambda: open_editor(on_changed=changed), updateGUI=False)
 
 保留的整窗例外需要明确说明原因：顶部“刷新”由用户主动重载；模板 apply/undo 替换脚本对象后只重建受影响的已打开窗口；原生模块载入仍由宿主管理。`ShotTimeDevice` 写入共享 `MainSettings`，不在通用字段局部化范围。`UpdateGUI(all_windows=True)` 仅是兼容接口，普通工程业务不应调用它。同步、收集和任务结束不因“状态可能变化”而请求所有窗口更新。
 
-当前有以下 23 个旧 GUI 脚本仍使用原生条件表单、`Tab` 或 `CompoundGUI`。它们都经过适配器；嵌入已有局部区域时服从外层边界，直接独立打开且没有局部区域时仍重建自身表单。不能宣称这些旧界面已经做到每个字段独立重绘。
+以下旧 GUI 脚本使用原生条件表单、`Tab` 或 `CompoundGUI`。自 1.24.80 起，TGYRO 及其剖面子模块按用户要求恢复原生英文界面，不套用会翻译重置按钮的项目适配器；其余脚本经过适配器；嵌入已有局部区域时服从外层边界，直接独立打开且没有局部区域时仍重建自身表单。不能宣称这些旧界面已经做到每个字段独立重绘。
 
 | 目录（相对于 `CGYRO_TGLF_scan`） | 仍使用表单边界的脚本 |
 | --- | --- |
@@ -639,7 +639,7 @@ CGYRO 的远程执行使用 `cgyro_run_state.native_remote_execute(ui, ...)`，�
 
 TGYRO 结果选择由 `OMFITlib_tgyro_plot_selection` 统一处理。最低点读取 `out.tgyro.residual` 的 ITERATION 标量，不混用 OMFIT 派生 convergence；相同最低值取最后一次。编号剖面按文件名匹配，不能按 collection 位置猜迭代。对比中的每个运行独立选择，图例显示迭代号；结果对象只读。
 
-`OMFITlib_tglf_presets.PAPER_PRESETS` 是 TGLF 扫描及 TGYRO 的三套文献开关单一来源。TGYRO 显式应用按钮写 INPUTS/input.tglf，设置 revision=0；切换/恢复释放之前的字段并保留后续显式编辑，禁止在刷新时重写自定义 ALPHA_ZF 或 ALPHA_MACH。
+`OMFITlib_tglf_presets.PAPER_PRESETS` 是 TGLF 扫描及 TGYRO 的三套文献开关单一来源。自 1.24.80 起，TGYRO 只在原生英文 TGLF revision 下拉框添加三个文献选项。选择回调写 INPUTS/input.tglf，并将真实 revision 设为 0；预设标识仅存 SETTINGS，不传给求解器。切回原生版本释放上一预设的覆盖并保留后续显式编辑。打开/刷新不得重新应用预设，也不得覆盖预设的 ALPHA_ZF=-1。不得再加入独立预设栏、应用按钮或中文标签；原有参数 ComboBox 必须保留。
 
 `tools/build_maintenance_commandbox.py --tgyro-only` 生成独立 TGYRO_GACODE 更新器。它验证内嵌代码包后使用配套模板引擎，仅映射指定 GUI/PLOTS 和依赖 LIB，不更新 OMFITlib_general，不读取或迁移计算数据，不修改其他独立 TGYRO 模块。单独安装器需作为发布附件校验；普通模板根仍是 CGYRO_TGLF_scan 和 OMFITtemplates。
 

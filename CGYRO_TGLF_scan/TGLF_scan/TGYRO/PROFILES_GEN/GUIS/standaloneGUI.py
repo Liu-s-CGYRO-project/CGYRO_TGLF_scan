@@ -1,10 +1,7 @@
-from OMFITlib_gui_api import plot_view
-from OMFITlib_gui_api import adapt
-OMFITx = adapt(OMFITx)
 # -*-Python-*-
 # Created by smithsp at 2014/05/12 12:53
 
-OMFITx.TitleGUI('剖面生成')
+OMFITx.TitleGUI('profiles_gen GUI')
 
 
 def loadg(location=None):
@@ -76,19 +73,16 @@ def load_ods(location=None):
     if scratch['input_ok_as_output']:
         root['OUTPUTS']['input.gacode'] = OMFITinputgacode('input.gacode').from_omas(root['INPUTS']['ods'])
 
-choices = {'Statefile and g-file': 'statefile',
-           'p-File and g-file': 'pfile',
-           'input.gacode file': 'input.gacode'
-           }
+
+choices = {'Statefile and g-file': 'statefile', 'p-File and g-file': 'pfile', 'input.gacode file': 'input.gacode', 'ODS': 'ODS'}
 
 OMFITx.ComboBox(
     "root['SETTINGS']['PHYSICS']['start_from']",
     choices,
-    lbl='输入来源',
+    lbl='Start from',
     updateGUI=True,
     default='statefile',
     postcommand=lambda location: root['SCRIPTS']['reset'].runNoGUI(),
-    refresh_tree=True,
 )
 
 ok = False
@@ -96,7 +90,7 @@ if root['SETTINGS']['PHYSICS']['start_from'] == 'ODS':
 
     OMFITx.ObjectPicker("root['INPUTS']['ods']", 'ODS', None, postcommand=load_ods, unset_postcommand=del_input_gacode)
     if profpowbal is None or not isinstance(profpowbal, ODS):
-        OMFITx.CheckBox("scratch['input_ok_as_output']", '载入 ODS 并作为剖面生成结果', default=True, refresh_tree=False)
+        OMFITx.CheckBox("scratch['input_ok_as_output']", 'Load ODS and use it as valid PROFILES_GEN output', default=True)
     if 'ods' in root['INPUTS']:
         ok = True
 
@@ -104,20 +98,20 @@ elif root['SETTINGS']['PHYSICS']['start_from'] in ['statefile', 'pfile']:
     ok = True
 
     if root['SETTINGS']['PHYSICS']['start_from'] == 'statefile':
-        OMFITx.CheckBox("root['SETTINGS']['PHYSICS']['use_trxpl']", '使用 TRXPL', default=False, updateGUI=True, refresh_tree=False)
+        OMFITx.CheckBox("root['SETTINGS']['PHYSICS']['use_trxpl']", 'Use TRXPL', default=False, updateGUI=True)
         if root['SETTINGS']['PHYSICS']['use_trxpl'] == True:
             OMFITx.CompoundGUI(root['TRXPL']['GUIS']['TRXPLgui'], '')
             root['SETTINGS']['DEPENDENCIES']['profpowbal'] = "root['TRXPL']['OUTPUTS']['statefile']"
             root['SETTINGS']['DEPENDENCIES']['gEQDSK'] = "root['TRXPL']['OUTPUTS']['gEQDSK']"
         if 'statefile' not in root['INPUTS'] and (profpowbal is None or not isinstance(profpowbal, OMFITnc)):
-            OMFITx.FilePicker("scratch['statefile_fn']", '功率平衡文件', updateGUI=True, postcommand=loadstate, default='')
+            OMFITx.FilePicker("scratch['statefile_fn']", 'Power-balance file', updateGUI=True, postcommand=loadstate, default='')
             ok = False
         elif (profpowbal is not None and isinstance(profpowbal, OMFITnc)) and "root['INPUTS']" not in root['SETTINGS']['DEPENDENCIES'][
             'profpowbal'
         ]:
             OMFITx.Label(' * Statefile dependency ' + root['SETTINGS']['DEPENDENCIES']['profpowbal'] + ' is satisfied', align='left')
         else:
-            OMFITx.Button('更换状态文件', delstate, updateGUI=True)
+            OMFITx.Button('Change statefile', delstate, updateGUI=True)
     if root['SETTINGS']['PHYSICS']['start_from'] == 'pfile':
         if 'pfile' not in root['INPUTS'] and (profpowbal is None or not isinstance(profpowbal, OMFITpFile)):
             OMFITx.FilePicker("scratch['pfile_fn']", 'Osborne p-File', updateGUI=True, postcommand=loadp, default='')
@@ -131,37 +125,37 @@ elif root['SETTINGS']['PHYSICS']['start_from'] in ['statefile', 'pfile']:
 
     if 'gEQDSK' not in root['INPUTS'] and gEQDSK is None:
         if root['SETTINGS']['PHYSICS']['start_from'] == 'pfile':
-            OMFITx.FilePicker("scratch['geqdsk_fn']", '平衡文件', updateGUI=True, postcommand=loadg, default='')
+            OMFITx.FilePicker("scratch['geqdsk_fn']", 'equilibrium file', updateGUI=True, postcommand=loadg, default='')
             ok = False
         else:
-            OMFITx.FilePicker("scratch['geqdsk_fn']", '平衡文件（可选）', updateGUI=True, postcommand=loadg, default='')
+            OMFITx.FilePicker("scratch['geqdsk_fn']", 'equilibrium file (optional)', updateGUI=True, postcommand=loadg, default='')
     elif gEQDSK is not None and "root['INPUTS']" not in root['SETTINGS']['DEPENDENCIES']['gEQDSK']:
         OMFITx.Label(' * gEQDSK dependency ' + root['SETTINGS']['DEPENDENCIES']['gEQDSK'] + ' is satisfied', align='left')
     else:
         OMFITx.Button('Change g file', delg, updateGUI=True)
 
     if 'CER' not in root['INPUTS'] and CER is None:
-        OMFITx.FilePicker("scratch['cer_fn']", 'CER 文件（可选）', updateGUI=True, postcommand=load_cer, default='')
+        OMFITx.FilePicker("scratch['cer_fn']", 'CER file (optional)', updateGUI=True, postcommand=load_cer, default='')
     elif CER is not None and "root['INPUTS']" not in root['SETTINGS']['DEPENDENCIES']['CER']:
         OMFITx.Label(' * CER dependency ' + root['SETTINGS']['DEPENDENCIES']['CER'] + ' is satisfied', align='left')
     else:
-        OMFITx.Button('更换 CER 文件', del_cer, updateGUI=True)
+        OMFITx.Button('Change CER file', del_cer, updateGUI=True)
 
 elif root['SETTINGS']['PHYSICS']['start_from'] == 'input.gacode':
     ok = True
 
     if 'input.gacode' not in root['INPUTS'] and (profpowbal is None or not isinstance(profpowbal, OMFITgacode)):
-        OMFITx.FilePicker("scratch['input.gacode_fn']", 'input.gacode 输入文件', updateGUI=True, postcommand=load_input_gacode, default='')
-        OMFITx.CheckBox("scratch['input_ok_as_output']", '载入 input.gacode 并作为剖面生成结果', default=True, refresh_tree=False)
+        OMFITx.FilePicker("scratch['input.gacode_fn']", 'input.gacode file', updateGUI=True, postcommand=load_input_gacode, default='')
+        OMFITx.CheckBox("scratch['input_ok_as_output']", 'Load `input.gacode` and use it as valid PROFILES_GEN output', default=True)
         ok = False
     elif (profpowbal is not None and isinstance(profpowbal, OMFITgacode)) and "root['INPUTS']" not in root['SETTINGS']['DEPENDENCIES'][
         'profpowbal'
     ]:
         OMFITx.Label(' * input.gacode dependency ' + root['SETTINGS']['DEPENDENCIES']['profpowbal'] + ' is satisfied', align='left')
     else:
-        OMFITx.Button('更换 input.gacode', del_input_gacode, updateGUI=True)
+        OMFITx.Button('Change input_gacode', del_input_gacode, updateGUI=True)
 
 if ok:
     OMFITx.CompoundGUI(root['GUIS']['vgenGUI'], showRunButton=True)
 
-OMFITx.Button('绘制所选输入', lambda: plot_view(root['PLOTS']['plot_input']), refresh_tree=False)
+OMFITx.Button('Plot selected inputs', "root['PLOTS']['plot_input'].runNoGUI")

@@ -1,10 +1,7 @@
-from OMFITlib_gui_api import plot_view
-from OMFITlib_gui_api import adapt
-OMFITx = adapt(OMFITx)
 # -*-Python-*-
 # Created by meneghini at 2014/03/20 14:58
 
-OMFITx.TitleGUI('NEO 设置')
+OMFITx.TitleGUI('NEO GUI')
 
 defaultVars(showRunButton=False, allowEPED=False)
 
@@ -26,16 +23,15 @@ if len(numd_ion_names) and len(numd_ion_names) < 5:
 OMFITx.ComboBox(
     "root['SETTINGS']['PHYSICS']['reorder_ion_names']",
     options,
-    lbl='调整离子顺序',
+    lbl='Reorder Ions',
     updateGUI=True,
     state='normal',
     postcommand=root['SCRIPTS']['reorder_ions'].runNoGUI,
-    refresh_tree=False,
 )
 
 if EPED is not None and allowEPED and 'PROFILES' in EPED and len(EPED['PROFILES']) > 1:
     OMFITx.Tab('EPED')
-    OMFITx.CheckBox("root['SETTINGS']['PHYSICS']['blendEPED']", '与 EPED 剖面混合', updateGUI=True, refresh_tree=False)
+    OMFITx.CheckBox("root['SETTINGS']['PHYSICS']['blendEPED']", "blend with EPED", updateGUI=True)
     if root['SETTINGS']['PHYSICS']['blendEPED']:
         OMFITx.CompoundGUI(root['GUIS']['blendEPEDgui'], '')
 
@@ -52,26 +48,24 @@ if 'input.gacode' in root['OUTPUTS']:
 
 OMFITx.CheckBox(
     "root['SETTINGS']['PHYSICS']['calcEr']",
-    '运行 NEO',
+    "run NEO",
     state,
     updateGUI=True,
     help='Calculates Er, vtor, vpol, angrot, Jbt when choose to run NEO',
-    refresh_tree=False,
 )
 
 if root['SETTINGS']['PHYSICS']['start_from'] == 'statefile' and 'prad' in profpowbal and np.any(profpowbal['prad']['data'] > 0):
     OMFITx.CheckBox(
         "root['SETTINGS']['PHYSICS']['removeHighZimpRad']",
-        '计入 TRANSP 中的实测辐射功率',
+        "Account for measured radiated power from TRANSP",
         default=False,
         updateGUI=False,
         help='Subtract radiated power in excess of calculated D and C radiation from the electron heating power',
-        refresh_tree=False,
     )
 
 if root['SETTINGS']['PHYSICS']['calcEr']:
     model_options = {'Sauter': 0, 'Full NEO calculation': 2, 'Redl et al. (2021) analytic model': 5}
-    OMFITx.ComboBox("root['SETTINGS']['PHYSICS']['sim_model']", model_options, '计算模型', refresh_tree=False)
+    OMFITx.ComboBox("root['SETTINGS']['PHYSICS']['sim_model']", model_options, 'Simulation model')
     options = SortedDict()
     options[''] = None
     options['Low res'] = [15, 4, [17, 39]]
@@ -87,15 +81,15 @@ if root['SETTINGS']['PHYSICS']['calcEr']:
             ) = scratch['presets']
             scratch['presets'] = None
 
-    OMFITx.ComboBox("scratch['presets']", options, '预设分辨率', postcommand=setPresets, default=None, updateGUI=True, refresh_tree=False)
-    OMFITx.Entry("root['SETTINGS']['PHYSICS']['vgen_N_XI']", '俯仰角分辨率 XI', refresh_tree=False)
-    OMFITx.Entry("root['SETTINGS']['PHYSICS']['vgen_N_ENERGY']", '能量分辨率', refresh_tree=False)
-    OMFITx.Entry("root['SETTINGS']['PHYSICS']['vgen_N_THETA']", '极向角分辨率 THETA（最小 / 最大）', refresh_tree=False)
+    OMFITx.ComboBox("scratch['presets']", options, 'Preset resolutions', postcommand=setPresets, default=None, updateGUI=True)
+    OMFITx.Entry("root['SETTINGS']['PHYSICS']['vgen_N_XI']", 'Pitch angle resolution (XI)')
+    OMFITx.Entry("root['SETTINGS']['PHYSICS']['vgen_N_ENERGY']", 'Energy resolution')
+    OMFITx.Entry("root['SETTINGS']['PHYSICS']['vgen_N_THETA']", 'min/max poloidal angle resolution (THETA)')
 
     # -----------------------
     # neglect last # of ions
     # -----------------------
-    OMFITx.Entry("root['SETTINGS']['PHYSICS']['neglect_last_ions']", '排除末尾指定数量的离子', default=0, refresh_tree=False)
+    OMFITx.Entry("root['SETTINGS']['PHYSICS']['neglect_last_ions']", 'Do not include last # of ions', default=0)
     rot_model_opts = SortedDict()
     rot_model_opts['Default'] = None
     rot_model_opts['Strong'] = 2
@@ -104,7 +98,7 @@ if root['SETTINGS']['PHYSICS']['calcEr']:
 Default: Strong rotation ordering (-vel 2) if CERFile is provided, weak (-vel 1) if not
 Strong: Force strong rotation ordering (-vel 2)
 Weak: Force weak rotation ordering (-vel 1)'''
-    OMFITx.ComboBox("root['SETTINGS']['PHYSICS']['rotation_ordering']", rot_model_opts, '旋转排序', default=None, help=help_txt, refresh_tree=False)
+    OMFITx.ComboBox("root['SETTINGS']['PHYSICS']['rotation_ordering']", rot_model_opts, 'Rotation ordering', default=None, help=help_txt)
 OMFITx.Tab('')
 
 if not compoundGUI or showRunButton:
@@ -131,35 +125,31 @@ if 'input.gacode' in root['OUTPUTS']:
     what += ['Vpol']
 if len(what):
     OMFITx.ComboBox(
-        "scratch['plotUsePSI']", {'rho': 0, 'psi': 1}, 'Plot ' + ' and '.join(what) + ' as function of', default=0, updateGUI=False,
-        refresh_tree=False,
+        "scratch['plotUsePSI']", {'rho': 0, 'psi': 1}, 'Plot ' + ' and '.join(what) + ' as function of', default=0, updateGUI=True
     )
     with OMFITx.same_row():
-        OMFITx.Label('绘图')
+        OMFITx.Label('Plot')
         if 'jboot' in root['OUTPUTS']:
             OMFITx.Button(
-                '自举电流模型',
-                lambda: plot_view(root['PLOTS']['plot_quantities'], quantity='Jboot', rho_name=['rho', 'psi'][scratch['plotUsePSI']], fig=figure()),
-                refresh_tree=False,
+                'bootstrap current models',
+                lambda: root['PLOTS']['plot_quantities'].plotFigure(quantity='Jboot', rho_name=['rho', 'psi'][scratch['plotUsePSI']]),
             )
 
         if 'Er' in root['OUTPUTS']:
             OMFITx.Button(
-                '径向电场',
-                lambda: plot_view(root['PLOTS']['plot_quantities'], quantity='Er', rho_name=['rho', 'psi'][scratch['plotUsePSI']], fig=figure()),
-                refresh_tree=False,
+                'radial electric field',
+                lambda: root['PLOTS']['plot_quantities'].plotFigure(quantity='Er', rho_name=['rho', 'psi'][scratch['plotUsePSI']]),
             )
 
         if 'input.gacode' in root['OUTPUTS']:
             OMFITx.Button(
-                '极向速度',
-                lambda: plot_view(root['PLOTS']['plot_quantities'], quantity='Vpol', rho_name=['rho', 'psi'][scratch['plotUsePSI']], fig=figure()),
-                refresh_tree=False,
+                'poloidal velocities',
+                lambda: root['PLOTS']['plot_quantities'].plotFigure(quantity='Vpol', rho_name=['rho', 'psi'][scratch['plotUsePSI']]),
             )
 
 with OMFITx.same_row():
     if 'input.gacode' in root['OUTPUTS']:
-        OMFITx.Label('绘制 GACODE 结果')
-        OMFITx.Button('input.gacode', "root['OUTPUTS']['input.gacode'].plotFigure", refresh_tree=False)
+        OMFITx.Label('Plot GACODE')
+        OMFITx.Button('input.gacode', "root['OUTPUTS']['input.gacode'].plotFigure")
         if gEQDSK is not None:
-            OMFITx.Button('将几何形状叠加到 gEQDSK', lambda: plot_view(root['PLOTS']['gEQDSKoverlay'], fig=figure()), refresh_tree=False)
+            OMFITx.Button('Overlay geometry to gEQDSK', "root['PLOTS']['gEQDSKoverlay'].plotFigure")

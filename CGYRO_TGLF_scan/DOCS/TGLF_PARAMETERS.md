@@ -59,10 +59,10 @@ Kim（JET）还设置 Miller 几何 `GEOMETRY_FLAG=1`。表 5 中的 `NS=4` 描�
 
 ## TGYRO 中的文献预设与迭代选择
 
-TGYRO → TGLF → 文献预设中选择 Kim（JET）、Di Siena（ITER）或 Najlaoui（JET），点击“应用文献预设 / 恢复”。它使用与 TGLF 扫描相同的模型开关，直接写入 TGYRO 提交时复制到各半径目录的 input.tglf，并将 TGYRO_TGLF_REVISION 设为 0，保留输入物种。选择“恢复应用前设置”并应用可撤销仍未被手动改动的预设字段。
+TGYRO 保持原工程的英文界面。在 TGLF → TGLF revision 原有下拉框选择 Kim (JET)、Di Siena (ITER) 或 Najlaoui (JET)，选中即应用，无额外应用按钮。三项沿用现有 TGLF 扫描的模型开关，写入各半径使用的 input.tglf，真实 TGYRO_TGLF_REVISION 保持数值 0，实际输入物种保持。原来的 0 / 2 / 3 / 4 选项仍保留；选回原选项时释放上一预设的覆盖，后续手动修改保留。打开或刷新窗口不重新套用预设。
 
-Plot / Compare plot 勾选“绘制 Convergence 最小的迭代”后，按 out.tgyro.residual 中 ITERATION 行报告的全局残差选取已保存的迭代，忽略 NaN、无穷和负值，相同最小值取最后一次。所有半径与通道使用该次运行的同一迭代；各运行分别选择。取消勾选使用最终迭代。完整历史图保留全部历史并标记选中位置。
+Individual run / Compare runs 勾选“Plot minimum-Convergence iteration”后，按 out.tgyro.residual 中 ITERATION 行报告的全局残差选取已保存的迭代，忽略 NaN、无穷和负值，相同最小值取最后一次。所有半径与通道使用该次运行的同一迭代；各运行分别选择。取消勾选使用最终迭代。完整历史图保留全部历史并标记选中位置。
 
 此值采用用户 CGYRO_99948 参考工程的求解器原始指标，可能不同于 OMFIT 对各残差分量再求和的 convergence。最低残差用于选择展示快照，并不单独证明物理收敛。对应 input.gacode.<迭代号> 不存在时，绘制相同迭代的求解网格值；不混入最终剖面。
 
-内置和已存在的顶层独立 TGYRO_GACODE 均可通过在线“更新当前工程”更新。先在原模板管理器检查更新，安装 1.10.40 并关闭重开；再拉取工程 1.24.79 或更新版本，保留当前案例和设置，预览后更新并保存工程。预览会列出独立 TGYRO 的指定 GUI/PLOTS/LIB 更新，支持一起撤销。独立模块的输入、结果、设置、运行脚本、OMFITlib_general 与 _old/new 分支保持不变。离线场景仍可使用配套 omfit-tgyro-update 脚本。
+内置和已存在的顶层独立 TGYRO_GACODE 均可通过在线“更新当前工程”更新。先在原模板管理器检查更新，安装 1.10.40 并关闭重开；再拉取工程 1.24.80 或更新版本，保留当前案例和设置，预览后更新并保存工程。预览会列出独立 TGYRO 的指定 GUI/PLOTS/LIB 更新，支持一起撤销。独立模块的输入、结果、设置、运行脚本、OMFITlib_general 与 _old/new 分支保持不变。离线场景仍可使用配套 omfit-tgyro-update 脚本。

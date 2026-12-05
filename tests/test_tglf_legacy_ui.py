@@ -74,6 +74,10 @@ class LegacyBoundaries(unittest.TestCase):
         self.assertEqual(len(paths), 25)
         controls = 0
         for path in paths:
+            if path.is_relative_to(BASE / 'TGYRO'):
+                # TGYRO deliberately retains its original English native GUI.
+                # Its restored controls are exercised by test_tgyro_gui_native.
+                continue
             source = path.read_text(encoding='utf-8')
             self.assertIn('adapt(OMFITx)', source, path)
             tree = ast.parse(source, feature_version=(3, 9))
@@ -86,7 +90,7 @@ class LegacyBoundaries(unittest.TestCase):
                         self.assertTrue(any(word in ast.get_source_segment(source, node)
                                             for word in ('reloadDVscan', 'reloadTGYRO', "['reset']", 'postcommand=load_project')))
                     controls += 1
-        self.assertGreater(controls, 200)
+        self.assertGreater(controls, 100)
 
     def test_empty_profile_preparation_does_not_reset_retained_scans(self):
         retained = Opaque(old_result='opaque')
@@ -145,18 +149,19 @@ class LegacyBoundaries(unittest.TestCase):
             pages.select('constraints')
         self.assertEqual([args[0] for kind, args, _ in ui.events if kind == 'CompoundGUI'], ['constraints'])
 
-    def test_tgyro_navigation_does_not_touch_hidden_output_payloads(self):
-        root = {'SETTINGS': {'EXPERIMENT': {'runid': 'old'}, 'GUI': {}}, 'RUN_DB': Opaque(old='opaque'),
+    def test_tgyro_restores_native_english_tabs_without_reading_results(self):
+        root = {'SETTINGS': {'EXPERIMENT': {'runid': 'old', 'device': 'JET', 'shot': 96482, 'time': 0},
+                             'GUI': {}}, 'RUN_DB': Opaque(old='opaque'),
                 'OUTPUTS': Opaque(output='opaque', **{'input.gacode': 'opaque'}),
                 'GUIS': {'Rungui': 'run', 'Plotgui': 'plot', 'D_and_v_gui': 'transport'},
                 'SCRIPTS': {'reloadTGYRO': Mock()}}
         ui, _ = self.run_gui('TGYRO/GUIS/TGYROgui.py', root)
-        self.assertEqual([args[0] for kind, args, _ in ui.events if kind == 'CompoundGUI'], ['run'])
-        pages = next(options['page'] for kind, _, options in ui.events if kind == 'Pages')
-        pages.select('plot')
-        self.assertEqual([args[0] for kind, args, _ in ui.events if kind == 'CompoundGUI'], ['run', 'plot'])
+        self.assertEqual([args[0] for kind, args, _ in ui.events if kind == 'CompoundGUI'],
+                         ['run', 'plot', 'transport'])
+        self.assertEqual([args[0] for kind, args, _ in ui.events if kind == 'Tab'],
+                         ['Run TGYRO', 'Plot results', 'D&v profiles', 'Export'])
 
-    def test_tgyro_external_module_catalog_is_inspected_only_explicitly(self):
+    def test_tgyro_original_external_module_picker_retains_valid_selected_location(self):
         project = Mock()
         project.info.return_value = {'modules': ['OMFITprofiles', 'unrelated']}
         scratch = dict(outside_module=True, profile_module_project='/fixture/old-project.zip')
@@ -164,15 +169,13 @@ class LegacyBoundaries(unittest.TestCase):
         args = dict(OMFITproject=project, scratch=scratch, MainSettings={'SETUP': {'projectsDir': '/fixture'}},
                     profiles_module=None, ismodule=lambda *args: False)
         ui, _ = self.run_gui('TGYRO/GUIS/Plotgui.py', root, **args)
-        project.info.assert_not_called()
-        inspect = next(values[1] for kind, values, _ in ui.events
-                       if kind == 'Button' and values[0] == '读取 / 刷新模块列表')
-        inspect()
         project.info.assert_called_once_with(filename='/fixture/old-project.zip')
-        ui, _ = self.run_gui('TGYRO/GUIS/Plotgui.py', root, **args)
-        self.assertEqual(project.info.call_count, 1)
-        self.assertTrue(any(kind == 'ComboBox' and values[1] == ['OMFITprofiles']
-                            for kind, values, _ in ui.events))
+        options = next(options for kind, values, options in ui.events
+                       if kind == 'ComboBox' and values[1] == ['OMFITprofiles'])
+        scratch['module_load'] = 'OMFITprofiles'
+        options['postcommand'](location="scratch['module_load']")
+        self.assertEqual(root['SETTINGS']['DEPENDENCIES']['profiles_module'],
+                         "scratch['ExpProfiles']['OMFITprofiles']")
 
 
 if __name__ == '__main__':

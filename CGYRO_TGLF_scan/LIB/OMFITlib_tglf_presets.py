@@ -16,6 +16,43 @@ PAPER_PRESETS = OrderedDict([
     ('najlaoui_jet', ('Najlaoui（JET）', dict(_paper_cards, KYGRID_MODEL=1, FILTER=-1.5))),
 ])
 
+TGYRO_REVISIONS = OrderedDict([
+    ('0 - Customize settings', 0),
+    ('2 - Quench rule (2009)', 2),
+    ('3 - Spectral shift ExB shear model', 3),
+    ('4 - Momentum transport without EM terms', 4),
+    ('Kim (JET)', 'kim_jet'),
+    ('Di Siena (ITER)', 'di_siena_iter'),
+    ('Najlaoui (JET)', 'najlaoui_jet'),
+])
+
+
+def tgyro_revision_choice(settings, tgyro):
+    """Display a saved preset without reapplying it when a window opens."""
+    revision = tgyro.get('TGYRO_TGLF_REVISION', 3)
+    state = settings.get('TGLF_PAPER_PRESET', {})
+    if revision == 0 and settings.get('PHYSICS', {}).get('Customized_TGLF_input', False):
+        # The former two-step GUI could save a pending, unapplied "chosen".
+        # Identify the applied switches, without changing the current card.
+        applied = state.get('applied', {})
+        for name, (label, values) in PAPER_PRESETS.items():
+            if applied == values:
+                return name
+    return revision
+
+
+def select_tgyro_revision(settings, card, tgyro, chosen):
+    """Commit a native revision-dropdown selection; never stage paper IDs."""
+    if chosen in PAPER_PRESETS:
+        apply_tgyro_preset(settings, card, tgyro, chosen)
+    elif chosen in (0, 2, 3, 4):
+        if settings.get('TGLF_PAPER_PRESET', {}).get('applied', {}):
+            apply_tgyro_preset(settings, card, tgyro, 'input')
+        tgyro['TGYRO_TGLF_REVISION'] = chosen
+    else:
+        raise ValueError('Unknown TGLF revision: ' + str(chosen))
+    settings['TGLF_REVISION_CHOICE'] = chosen
+
 
 def apply_tgyro_preset(settings, card, tgyro, chosen):
     """Explicit apply only. Release previous overrides; keep intervening edits."""

@@ -1,18 +1,18 @@
-"""Exercise the TGYRO paper-preset button with native OMFIT Tk controls."""
+"""Exercise the original English TGYRO controls and revision dropdown."""
 from pathlib import Path
 import unittest
 from unittest.mock import patch
 
 import test_gui_open_native as native
 import test_tglf_legacy_ui as legacy
-from OMFITlib_tglf_presets import PAPER_PRESETS
+from OMFITlib_tglf_presets import PAPER_PRESETS, TGYRO_REVISIONS
 
 
 SOURCE = native.SOURCE
 
 
 class NativeTgyroPresetTest(unittest.TestCase):
-    def test_apply_and_reopen_preserve_paper_switches(self):
+    def test_revision_selection_and_reopen_preserve_paper_switches(self):
         source = patch.object(native, "SOURCE", SOURCE)
         source.start()
         self.addCleanup(source.stop)
@@ -29,20 +29,46 @@ class NativeTgyroPresetTest(unittest.TestCase):
                                        if isinstance(loc, list) else eval(loc, host.api.__dict__))
         host.api.repr_eval = lambda loc, preentry=None, collect=False: repr(
             preentry(host.api._eval(loc)) if preentry else host.api._eval(loc))
-        host.tree['SETTINGS']['TGLF_PAPER_PRESET']['chosen'] = 'najlaoui_jet'
         source = (Path(__file__).resolve().parents[1] /
                   'CGYRO_TGLF_scan/TGLF_scan/TGYRO/GUIS/TGLFinputGUI.py').read_text(encoding='utf-8')
+        controls = {}
+        native_combo = host.api.ComboBox
+
+        def combo(location, *args, **kwargs):
+            widget = native_combo(location, *args, **kwargs)
+            controls[str(location)] = widget
+            return widget
+
+        host.api.ComboBox = combo
         def render(ui):
             ns = dict(root=host.tree, OMFITx=ui, SortedDict=dict, is_int=lambda value: isinstance(value, int))
             ns['defaultVars'] = lambda **kw: [ns.setdefault(key, value) for key, value in kw.items()]
             exec(compile(source, 'TGLFinputGUI.py', 'exec'), ns)
-        host.render(render)
-        host.invoke(host.button(host.owner.top, '应用文献预设 / 恢复').invoke)
-        host.drain(300)
-        host.render(render)
-        for key, value in PAPER_PRESETS['najlaoui_jet'][1].items():
-            self.assertEqual(host.tree['INPUTS']['input.tglf'][key], value, key)
-        self.assertEqual(host.tree['INPUTS']['input.tgyro']['TGYRO_TGLF_REVISION'], 0)
+        host.render(render, adapt=lambda api: api)
+        revision_path = "root['SETTINGS']['TGLF_REVISION_CHOICE']"
+        self.assertEqual(tuple(controls[revision_path]['values']), tuple(TGYRO_REVISIONS))
+        for label, chosen in TGYRO_REVISIONS.items():
+            if chosen not in PAPER_PRESETS:
+                continue
+            controls[revision_path].set(label)
+            host.invoke(lambda: controls[revision_path].event_generate('<<ComboboxSelected>>'))
+            host.drain(120)
+            host.render(render, adapt=lambda api: api)
+            for key, value in PAPER_PRESETS[chosen][1].items():
+                self.assertEqual(host.tree['INPUTS']['input.tglf'][key], value, (chosen, key))
+            self.assertEqual(controls[revision_path].get(), label)
+            self.assertEqual(host.tree['INPUTS']['input.tgyro']['TGYRO_TGLF_REVISION'], 0)
+        for name in ('ALPHA_QUENCH', 'SAT_RULE', 'KYGRID_MODEL', 'XNU_MODEL', 'WDIA_TRAPPED'):
+            self.assertIn("root['INPUTS']['input.tglf'][%r]" % name, controls)
+        # A native numeric revision is still selected with the same control.
+        controls[revision_path].set('2 - Quench rule (2009)')
+        host.invoke(lambda: controls[revision_path].event_generate('<<ComboboxSelected>>'))
+        host.drain(120)
+        self.assertEqual(host.tree['INPUTS']['input.tgyro']['TGYRO_TGLF_REVISION'], 2)
+        self.assertEqual(host.tree['INPUTS']['input.tglf']['ALPHA_QUENCH'], 1.0)
+        for widget in host.descendants(host.owner.top):
+            if 'text' in widget.keys():
+                self.assertFalse(any('\u3400' <= c <= '\u9fff' for c in str(widget['text'])))
         self.assertEqual(host.errors, [])
 
 

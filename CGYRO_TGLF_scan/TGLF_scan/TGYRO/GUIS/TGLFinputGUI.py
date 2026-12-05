@@ -8,10 +8,8 @@ defaultVars parameters
 ----------------------
 :param kw1: kw1 can be passed to this script as <path to script>.run(kw1='hello')
 """
-from OMFITlib_tglf_presets import PAPER_PRESETS, apply_tgyro_preset
-from OMFITlib_gui_api import adapt
-from OMFITlib_tglf_parameter_help import parameter_help
-OMFITx = adapt(OMFITx)
+from OMFITlib_tglf_presets import TGYRO_REVISIONS, tgyro_revision_choice, select_tgyro_revision
+
 OMFITx.TitleGUI('TGLF')
 
 defaultVars(
@@ -24,37 +22,32 @@ inp_loc_tree = eval(inp_loc)
 inp_loc_tgyro = eval(inp_loc_tgyro_str)
 
 settings_loc = eval(settings_loc_str)
+inp_loc_tgyro.setdefault('TGYRO_TGLF_REVISION', 3)
 
 OMFITx.Tab('TGLF')
-
-# Selection alone does not mutate inputs; the explicit Apply action does.
-paper_state = settings_loc.setdefault('TGLF_PAPER_PRESET', {})
-OMFITx.ComboBox(settings_loc_str + "['TGLF_PAPER_PRESET']['chosen']",
-               dict([('恢复应用前设置', 'input')] + [(label, key) for key, (label, values) in PAPER_PRESETS.items()]),
-               lbl='文献预设', default='input', refresh_tree=False)
-
-def apply_paper(location=None):
-    apply_tgyro_preset(settings_loc, inp_loc_tree, inp_loc_tgyro, paper_state['chosen'])
-
-OMFITx.Button('应用文献预设 / 恢复', apply_paper, updateGUI=True,
-              refresh_scope='section', refresh_tree=False)
-OMFITx.Label('应用到本次 TGYRO 的 input.tglf；粒子组成沿用实际输入。')
-
 # TGLF model
+
+
+def customize_tglf(location=None):
+    if not settings_loc['PHYSICS']['Customized_TGLF_input']:
+        select_tgyro_revision(settings_loc, inp_loc_tree, inp_loc_tgyro, 0)
+        settings_loc['PHYSICS']['Customized_TGLF_input'] = False
+
 
 OMFITx.CheckBox(
     settings_loc_str + "['PHYSICS']['Customized_TGLF_input']",
-    '自定义 TGLF 设置',
+    "Customize TGLF settings",
     default=False,
     updateGUI=True,
+    postcommand=customize_tglf,
     help=''' The optimal default settings are summarized in TGLF scenarious.
             It is not recommended to deviate from the default settings without consulting Gary Staebler''',
-    refresh_tree=False,
 )
 
 if settings_loc['PHYSICS']['Customized_TGLF_input']:
     OMFITx.Label(
-        'TGLF 参数方案提供推荐默认值。\n如需调整这些默认设置，建议咨询 Gary Staebler。',
+        '''The optimal default settings are summarized in TGLF scenarios.
+It is not recommended to change default settings without consultation with Gary Staebler''',
         foreground='red',
     )
 
@@ -95,11 +88,10 @@ if settings_loc['PHYSICS']['Customized_TGLF_input'] == False:
             ]
         ],
         tglf_options,
-        lbl='TGLF 参数方案',
+        lbl='TGLF scenario',
         default=tglf_options['Conventional (SAT_RULE=1)'],
         updateGUI=True,
         help='TGLF scenarios adjust the wavenumber spectrum',
-        refresh_tree=False,
     )
 
     inp_loc_tgyro['TGYRO_TGLF_REVISION'] = 0
@@ -108,21 +100,38 @@ if settings_loc['PHYSICS']['Customized_TGLF_input'] == False:
     state_xnu_model = 'disabled'
     state = 'disabled'
 
-    OMFITx.Separator('以下设置由 TGLF 参数方案预先定义。', foreground='black')
+    OMFITx.Separator('These settings are predefined by TGLF scenario', foreground='black')
 
 else:
-    OMFITx.Separator('自定义设置', foreground='black')
+    if settings_loc.get('TGLF_PAPER_PRESET', {}).get('applied', {}):
+        pass  # Keep the literature preset's ALPHA_ZF, including -1.
+    elif inp_loc_tree['SAT_RULE'] == 0:
+        inp_loc_tree['ALPHA_ZF'] = 0
+    else:
+        inp_loc_tree['ALPHA_ZF'] = 1
 
-OMFITx.Entry(
-    inp_loc_tgyro_str + "['TGYRO_TGLF_REVISION']",
-    'TGLF 修订版本',
-    check=is_int,
+    OMFITx.Separator('Customize your settings', foreground='black')
+
+# The UI choice can name a paper; input.tgyro always retains a solver revision.
+settings_loc['TGLF_REVISION_CHOICE'] = tgyro_revision_choice(settings_loc, inp_loc_tgyro)
+
+
+def select_revision(location=None):
+    select_tgyro_revision(settings_loc, inp_loc_tree, inp_loc_tgyro,
+                          settings_loc['TGLF_REVISION_CHOICE'])
+
+
+OMFITx.ComboBox(
+    settings_loc_str + "['TGLF_REVISION_CHOICE']",
+    TGYRO_REVISIONS,
+    "TGLF revision",
     default=3,
-    help='''0：自定义；2：Quench rule (2009)；3：谱位移 E×B 剪切模型；4：不含电磁项的动量输运。
-The Waltz quench rule has only been calibrated to GYRO for SAT_RULE=0 and the linear growth rates output to the file out.tglf.eigenvalue spectrum will be the net growth rate after the quench rule is applied, not the actual growth rates.''',
+    help='Select an original TGYRO revision or a literature preset. '
+         'Paper presets apply model switches to input.tglf and use TGYRO_TGLF_REVISION=0; '
+         'the input species are retained.',
+    postcommand=select_revision,
     updateGUI=True,
     state=state_revision,
-    refresh_tree=False,
 )
 
 if inp_loc_tgyro['TGYRO_TGLF_REVISION'] == 2:
@@ -141,7 +150,6 @@ if inp_loc_tgyro['TGYRO_TGLF_REVISION'] >= 3:
         default=1,
         state='disabled',
         help='''Multiplies ExB velocity shear for spectral shift model''',
-        refresh_tree=False,
     )
     OMFITx.Entry(
         inp_loc + "['ALPHA_P']",
@@ -149,7 +157,6 @@ if inp_loc_tgyro['TGYRO_TGLF_REVISION'] >= 3:
         default=1,
         state='disabled',
         help='''Multiplies parallel velocity shear for all species''',
-        refresh_tree=False,
     )
 
 if inp_loc_tgyro['TGYRO_TGLF_REVISION'] == 4:
@@ -161,29 +168,31 @@ if inp_loc_tgyro['TGYRO_TGLF_REVISION'] == 4:
 if settings_loc['PHYSICS']['Customized_TGLF_input'] and inp_loc_tgyro['TGYRO_TGLF_REVISION'] == 0:
     state_quench = 'normal'
 
-OMFITx.Entry(
+OMFITx.ComboBox(
     inp_loc + "['ALPHA_QUENCH']",
+    {'0': 0.0, '1': 1.0},
     default=0.0,
     lbl="ALPHA_QUENCH",
     updateGUI=True,
     state=state_quench,
     help='''0 = New spectral shift model; 1= Quench rule (2009) that replaces growth rate by growth relative to ExB shear [Waltz 1997].  QL weights from GYRO [Staebler 2007]''',
-    refresh_tree=False,
 )
 
-OMFITx.Entry(
+OMFITx.ComboBox(
     inp_loc + "['SAT_RULE']",
+    {'0': 0, '1': 1, '2': 2,'3':3},
     lbl="SAT_RULE",
-    check=is_int,
     updateGUI=True,
     default=1,
     state=state,
-    help=parameter_help('SAT_RULE', inp_loc_tree),
-    refresh_tree=False,
+    help='''SAT0 - Spectral shift [Staebler 2013] and quasilinear weights from GYRO [Staebler 2007].
+SAT1 - Spectral shift [Staebler 2013] and quasilinear weights from multiscale GYRO [Staebler 2017] or CGYRO [Staebler 2021].
+SAT2 - Spectral shift [Staebler 2013] new collision model and quasilinear weights from CGYRO [Staebler 2021].
+SAT3 - Isotope effect [Belli 2020] new saturation model and quasilinear weights from CGYRO [Dudding 2022].''',
 )
 
 if inp_loc_tree['SAT_RULE'] != 0 and inp_loc_tree['ALPHA_QUENCH'] == 1.0:
-    OMFITx.Label('Waltz 抑制规则（ALPHA_QUENCH=1）仅在 SAT_RULE=0 时\n经过 GYRO 标定。', foreground='red')
+    OMFITx.Label('The Waltz quench rule (ALPHA_QUENCH = 1) has only been\ncalibrated to GYRO for SAT_RULE=0!', foreground='red')
 
 OMFITx.Entry(
     inp_loc + "['ALPHA_ZF']",
@@ -191,18 +200,18 @@ OMFITx.Entry(
     default=1,
     state='disabled',
     help='Zonal flow, should be switched on (1) for SAT1 and SAT1.',
-    refresh_tree=False,
 )
 
-OMFITx.Entry(
+OMFITx.ComboBox(
     inp_loc + "['KYGRID_MODEL']",
-    check=is_int,
+    {'0': 0, '1': 1, '3': 3, '4': 4},
     default=1,
     lbl="KYGRID_MODEL",
     state=state,
-    help=parameter_help('KYGRID_MODEL', inp_loc_tree),
+    help=''' 0 = user defined with NKY modes up to KY equal spaced;
+1 = standard ky spectrum for transport model;
+3 and 4 = new options for ITER and ST scenarios''',
     updateGUI=True,
-    refresh_tree=False,
 )
 
 
@@ -218,7 +227,7 @@ def check_nky(s):
 
 
 if inp_loc_tree['KYGRID_MODEL'] == 0:
-    OMFITx.Entry(inp_loc + "['KY']", lbl='KY', help='自定义 ky 网格最大值', default=0.3, refresh_tree=False)
+    OMFITx.Entry(inp_loc + "['KY']", lbl='KY', help="Max KY for user defined KY grid", default=0.3)
 
     OMFITx.Entry(
         inp_loc + "['NKY']",
@@ -229,7 +238,6 @@ if inp_loc_tree['KYGRID_MODEL'] == 0:
 For the user defined ky spectrum (['KYGRID_MODEL'] == 0), the max number of NKY is 480.''',
         check=check_nky,
         updateGUI=True,
-        refresh_tree=False,
     )
 else:
     OMFITx.Entry(
@@ -241,7 +249,6 @@ else:
 For the user defined ky spectrum (['KYGRID_MODEL'] == 0), the max number of NKY is 480.''',
         check=is_int,
         updateGUI=True,
-        refresh_tree=False,
     )
 
 GYRO_units = []
@@ -258,7 +265,6 @@ elif inp_loc_tree['SAT_RULE'] == 3:
     inp_loc_tree['UNITS'] = 'CGYRO'
     state_units = 'disabled'
 
-
 OMFITx.ComboBox(
     inp_loc + "['UNITS']",
     GYRO_units,
@@ -271,7 +277,6 @@ SAT0 - GYRO ;
 SAT1 - GYRO or CGYRO;
 SAT2 - CGYRO.
 SAT3 - CGYRO.''',
-    refresh_tree=False,
 )
 
 if (
@@ -280,7 +285,7 @@ if (
     and inp_loc_tree['ALPHA_QUENCH'] == 0.0
     and inp_loc_tree['UNITS'] != 'CGYRO'
 ):
-    OMFITx.Label('高 β 等离子体建议将 UNITS 设为 CGYRO。', foreground='black')
+    OMFITx.Label('For high-beta plasma it is best to change UNITS to CGYRO', foreground='black')
 
 
 def sat_rule_restr(val):
@@ -300,7 +305,6 @@ OMFITx.Entry(
     state=state,
     help='''Number of modes to compute. For SAT0 can only be either 2 or 4. For other saturation rules it can be arbitrary.''',
     check=sat_rule_restr,
-    refresh_tree=False,
 )
 
 OMFITx.Entry(
@@ -310,7 +314,6 @@ OMFITx.Entry(
     state=state,
     help='''Maximum number of parallel basis functions. Default - 4. ''',
     check=sat_rule_restr,
-    refresh_tree=False,
 )
 
 if inp_loc_tree['SAT_RULE'] != 2 and not settings_loc['PHYSICS']['Customized_TGLF_input']:
@@ -321,31 +324,35 @@ if inp_loc_tree['SAT_RULE'] != 2 and not settings_loc['PHYSICS']['Customized_TGL
 elif inp_loc_tree['SAT_RULE'] == 2 and not settings_loc['PHYSICS']['Customized_TGLF_input']:
     inp_loc_tree['XNU_MODEL'] = 3
     inp_loc_tree['WDIA_TRAPPED'] = 1.0
-    # NKY and NMODES are already set by the selected scenario above.
+    if tglf_options == 'JET (SAT_RULE=2)':
+        inp_loc_tree['NKY'] = 17
+        inp_loc_tree['NMODES'] = 5
+    else:
+        inp_loc_tree['NKY'] = 12
+        inp_loc_tree['NMODES'] = 4
     inp_loc_tree['NBASIS_MAX'] = 6
     inp_loc_tree['KYGRID_MODEL'] = 4
     inp_loc_tree['USE_AVE_ION_GRID'] = True
 
-OMFITx.Entry(
+OMFITx.ComboBox(
     inp_loc + "['XNU_MODEL']",
-    check=is_int,
+    {'2': 2, '3': 3},
     default=2,
     lbl="XNU_MODEL",
     state=state,
     help='''Collision model.
 2 = default collision model,
 3 = improved collision model and isotope for SAT2''',
-    refresh_tree=False,
 )
 
-OMFITx.Entry(
+OMFITx.ComboBox(
     inp_loc + "['WDIA_TRAPPED']",
+    {'0.0': 0.0, '1.0': 1.0},
     default=0,
     lbl="WDIA_TRAPPED",
     state='disabled',
     help='''New model for the loss of bounce averaging due to the diamagnetic drift.
 0 = default, 1 = for SAT2''',
-    refresh_tree=False,
 )
 
 OMFITx.Entry(
@@ -355,7 +362,6 @@ OMFITx.Entry(
     state=state,
     help='''This setting is used with SAT2 for DT plasma''',
     check=is_int,
-    refresh_tree=False,
 )
 
 OMFITx.Separator()
@@ -368,7 +374,7 @@ EMcontr['Electromagnetic (Phi + BPER (A||))'] = [True, False]
 OMFITx.ComboBox(
     [inp_loc + "['%s']" % k for k in ['USE_BPER', 'USE_BPAR']],
     EMcontr,
-    lbl='电磁贡献',
+    lbl='Electromagnetic contribution',
     default=[False, False],
     updateGUI=True,
     state=state_em,
@@ -376,7 +382,6 @@ OMFITx.ComboBox(
 BPER (A||) - Include transverse magnetic fluctuations (perpendicular B effects)
 BPAR (B||) - Include compressional magnetic fluctuations (parallel B effects)
 Note - for EM effects mach number effects are removed ALPHA_MACH=0.0 ''',
-    refresh_tree=False,
 )
 
 if inp_loc_tgyro['TGYRO_TGLF_REVISION'] == 4:
@@ -387,7 +392,6 @@ if inp_loc_tgyro['TGYRO_TGLF_REVISION'] == 4:
         default=1,
         state='disabled',
         help='''Multiplies parallel velocity for all species.''',
-        refresh_tree=False,
     )
-elif not settings_loc['PHYSICS']['Customized_TGLF_input']:
+elif not settings_loc.get('TGLF_PAPER_PRESET', {}).get('applied', {}):
     inp_loc_tree['ALPHA_MACH'] = 0.0

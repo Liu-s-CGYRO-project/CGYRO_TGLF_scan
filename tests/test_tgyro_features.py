@@ -10,7 +10,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from OMFITlib_tgyro_plot_selection import (native_residuals, plot_iteration, residual_history,
                                           saved_profile, profile_curve)
-from OMFITlib_tglf_presets import PAPER_PRESETS, apply_tgyro_preset
+from OMFITlib_tglf_presets import (PAPER_PRESETS, apply_tgyro_preset, TGYRO_REVISIONS,
+                                  tgyro_revision_choice, select_tgyro_revision)
 from OMFITlib_tglf_workbench import SCENARIOS
 import test_tglf_legacy_ui as legacy
 
@@ -149,6 +150,52 @@ class TgyroFeatures(unittest.TestCase):
             runner.run_gui('TGYRO/GUIS/TGLFinputGUI.py', root, SortedDict=dict)
         for key, value in PAPER_PRESETS['najlaoui_jet'][1].items():
             self.assertEqual(root['INPUTS']['input.tglf'][key], value, key)
+
+    def test_revision_dropdown_switching_and_saved_selection(self):
+        settings, card, tgyro = {}, dict(NS=6, AS_2=.8, WIDTH=2., FILTER=.5), {}
+        for chosen in ('najlaoui_jet', 'kim_jet', 'di_siena_iter'):
+            select_tgyro_revision(settings, card, tgyro, chosen)
+            self.assertEqual(tgyro_revision_choice(settings, tgyro), chosen)
+            self.assertEqual(tgyro['TGYRO_TGLF_REVISION'], 0)
+            self.assertEqual(card['NS'], 6)
+            self.assertEqual(card['AS_2'], .8)
+        # Upgrade from the old GUI after selecting Restore but before Apply.
+        settings['TGLF_PAPER_PRESET']['chosen'] = 'input'
+        self.assertEqual(tgyro_revision_choice(settings, tgyro), 'di_siena_iter')
+        card['WIDTH'] = 4.  # A manual edit is not lost on leaving the preset.
+        select_tgyro_revision(settings, card, tgyro, 3)
+        self.assertEqual(tgyro_revision_choice(settings, tgyro), 3)
+        self.assertEqual(tgyro['TGYRO_TGLF_REVISION'], 3)
+        self.assertEqual(card, dict(NS=6, AS_2=.8, WIDTH=4., FILTER=.5))
+        before = copy.deepcopy((settings, card, tgyro))
+        with self.assertRaises(ValueError):
+            select_tgyro_revision(settings, card, tgyro, 'invalid')
+        self.assertEqual((settings, card, tgyro), before)
+
+    def test_tgyro_ui_is_english_and_has_only_the_two_requested_additions(self):
+        import ast
+        for path in BASE.rglob('*'):
+            if path.is_file() and path.parent.name == 'GUIS':
+                text = path.read_text(encoding='utf-8-sig')
+                self.assertFalse(any('\u3400' <= c <= '\u9fff' for c in text), path)
+                self.assertNotIn('adapt(OMFITx)', text, path)  # Native English reset buttons.
+        root = dict(INPUTS={'input.tglf': {'SAT_RULE': 2}, 'input.tgyro': {}},
+                    SETTINGS={'PHYSICS': {'Customized_TGLF_input': True}})
+        ui, _ = legacy.LegacyBoundaries().run_gui('TGYRO/GUIS/TGLFinputGUI.py', root, SortedDict=dict)
+        revisions = [(args, kw) for kind, args, kw in ui.events
+                     if kind == 'ComboBox' and args[1] == TGYRO_REVISIONS]
+        self.assertEqual(len(revisions), 1)
+        self.assertEqual(revisions[0][0][2], 'TGLF revision')
+        self.assertFalse(any(kind == 'Button' for kind, args, kw in ui.events))
+        for name in ('ALPHA_QUENCH', 'SAT_RULE', 'KYGRID_MODEL', 'XNU_MODEL', 'WDIA_TRAPPED'):
+            self.assertTrue(any(kind == 'ComboBox' and args[0] == "root['INPUTS']['input.tglf'][%r]" % name
+                                for kind, args, kw in ui.events), name)
+        tree = ast.parse((BASE / 'GUIS/Plotgui.py').read_text(encoding='utf-8'))
+        checks = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
+                  and isinstance(node.func, ast.Attribute) and node.func.attr == 'CheckBox'
+                  and 'plot_minimum_residual' in ast.unparse(node.args[0])]
+        self.assertEqual(len(checks), 2)
+        self.assertTrue(all(ast.literal_eval(node.args[1]) == 'Plot minimum-Convergence iteration' for node in checks))
 
 
 if __name__ == '__main__':
