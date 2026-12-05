@@ -642,3 +642,10 @@ TGYRO 结果选择由 `OMFITlib_tgyro_plot_selection` 统一处理。最低点�
 `OMFITlib_tglf_presets.PAPER_PRESETS` 是 TGLF 扫描及 TGYRO 的三套文献开关单一来源。TGYRO 显式应用按钮写 INPUTS/input.tglf，设置 revision=0；切换/恢复释放之前的字段并保留后续显式编辑，禁止在刷新时重写自定义 ALPHA_ZF 或 ALPHA_MACH。
 
 `tools/build_maintenance_commandbox.py --tgyro-only` 生成独立 TGYRO_GACODE 更新器。它验证内嵌代码包后使用配套模板引擎，仅映射指定 GUI/PLOTS 和依赖 LIB，不更新 OMFITlib_general，不读取或迁移计算数据，不修改其他独立 TGYRO 模块。单独安装器需作为发布附件校验；普通模板根仍是 CGYRO_TGLF_scan 和 OMFITtemplates。
+
+
+## 独立 TGYRO 在线更新（1.24.79 / 管理器 1.10.40）
+
+原在线“更新当前工程”的 LivePlan 为官方 cgyro-tglf >=1.24.79 且当前存在的顶层 TGYRO_GACODE 追加指定 GUI/PLOTS 和依赖 LIB 的代码操作。仅此内存更新入口及复用它的离线安装器支持；磁盘 ZIP 合成入口仍按模板声明的根工作。先升级并重开管理器再更新工程，不能把旧管理器完成的两根更新当成独立 TGYRO 已更新。
+
+独立模块不加入模板根，不创建缺失模块、不移动根、不接触 INPUTS/OUTPUTS/RUN_DB/SETTINGS/SCRIPTS，也不替换 OMFITlib_general 或删除额外本地代码。每个目标使用独立的代码树对象，防止与嵌套 TGYRO 共用任务而改写父链接。预览、冲突检测、GUI 刷新、回滚和撤销使用同一原生事务；测试覆盖有无目标、旧版本、非匹配作者、依赖缺失、预览后修改和刷新失败。

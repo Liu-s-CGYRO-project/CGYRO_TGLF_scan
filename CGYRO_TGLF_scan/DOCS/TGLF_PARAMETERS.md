@@ -65,4 +65,4 @@ Plot / Compare plot 勾选“绘制 Convergence 最小的迭代”后，按 out.
 
 此值采用用户 CGYRO_99948 参考工程的求解器原始指标，可能不同于 OMFIT 对各残差分量再求和的 convergence。最低残差用于选择展示快照，并不单独证明物理收敛。对应 input.gacode.<迭代号> 不存在时，绘制相同迭代的求解网格值；不混入最终剖面。
 
-内置 TGYRO 随模板更新。工程顶层独立 TGYRO_GACODE 需要运行 omfit-tgyro-update-1.24.78.py，然后关闭重开其 GUI，另存一个新工程。该脚本不修改 TGYRO_GACODE_old/new，也不覆盖输入、结果或原工程 ZIP。
+内置和已存在的顶层独立 TGYRO_GACODE 均可通过在线“更新当前工程”更新。先在原模板管理器检查更新，安装 1.10.40 并关闭重开；再拉取工程 1.24.79 或更新版本，保留当前案例和设置，预览后更新并保存工程。预览会列出独立 TGYRO 的指定 GUI/PLOTS/LIB 更新，支持一起撤销。独立模块的输入、结果、设置、运行脚本、OMFITlib_general 与 _old/new 分支保持不变。离线场景仍可使用配套 omfit-tgyro-update 脚本。

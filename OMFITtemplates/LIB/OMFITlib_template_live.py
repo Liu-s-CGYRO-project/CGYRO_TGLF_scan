@@ -15,6 +15,12 @@ from OMFITlib_template_migration import (ArchiveIndex, GROUP, LEGACY, Layout,
 
 CODE = CODE_BRANCHES | {'help', 'license', 'README'}
 MISSING = object()
+TGYRO_TARGET = 'TGYRO_GACODE'
+TGYRO_SOURCE = (GROUP, 'TGLF_scan', 'TGYRO')
+TGYRO_GUI = {'Plotgui', 'TGLFinputGUI'}
+TGYRO_PLOTS = {'plotTGYROprofiles2', 'plotTGYROfluxes2', 'plotTGYROcomparison_profiles',
+               'plotTGYROcomparison_fluxes', 'plotTGYROsummary', 'plotTGYROconvergence2',
+               'plotTGYROcomparison_residual', 'plotDeviation', 'plotEXPcomparison_profiles'}
 
 
 def raw(node, key, default=MISSING):
@@ -234,6 +240,7 @@ class LivePlan:
         except Exception as exc:
             raise TemplateError('无法载入模板树，尚未更新当前工程：' + str(exc)) from exc
         self.operations, self.guards, self.gui_paths = [], [], {}
+        self.companion_modules = []
         self.relocations, self.scaffold = {}, None
         self.bare_output_source = MISSING
         self.archive_index = ArchiveIndex()
@@ -268,6 +275,7 @@ class LivePlan:
                     self._module((GROUP, child), previous, raw(new, child))
             else:
                 self._module((name,), old, new)
+        self._tgyro_companion()
         if self.prepared.data_policy == 'keep':
             self._archives()
         if self.bare_output_source is not MISSING:
@@ -278,6 +286,57 @@ class LivePlan:
             self._expressions()
         self._check_layouts()
         self.applied = False
+
+    def _tgyro_companion(self):
+        """Update reviewed code in an existing independent TGYRO, in this transaction."""
+        release = self.prepared.release
+        if (release.get('id') != 'cgyro-tglf' or release.get('author') != 'tdxy-liu'
+                or GROUP not in release['roots'] or TGYRO_TARGET in release['roots']):
+            return
+        try:
+            version = tuple(int(part) for part in release['version'].split('.'))
+        except ValueError:
+            return
+        if version < (1, 24, 79):
+            return
+        old = raw(self.omfit, TGYRO_TARGET)
+        if old is MISSING:
+            return
+        if not module(old):
+            raise TemplateError('独立 TGYRO 更新目标不是模块：' + TGYRO_TARGET)
+        # A second code-only tree gives this module its own native task objects.
+        # Sharing tasks with the nested TGYRO would overwrite their parent links.
+        self.companion_incoming = self.factory(str(self.prepared.entry), quiet=True, developerMode=False)
+        new = lookup(self.companion_incoming, TGYRO_SOURCE)
+        if not module(new):
+            raise TemplateError('模板缺少独立 TGYRO 所需的源模块')
+        materialize(old, (TGYRO_TARGET,))
+        materialize(new, TGYRO_SOURCE)
+        self.guards.append(((TGYRO_TARGET,), old, tuple(keys(old))))
+        for section, selected in (('GUIS', TGYRO_GUI), ('PLOTS', TGYRO_PLOTS), ('LIB', None)):
+            path = (TGYRO_TARGET, section)
+            before, after = raw(old, section), raw(new, section)
+            materialize(before, path)
+            materialize(after, TGYRO_SOURCE + (section,))
+            if not branch(after) or (before is not MISSING and not branch(before)):
+                raise TemplateError('独立 TGYRO 代码分支类型不一致：' + location(path))
+            wanted = set(keys(after)) - {'OMFITlib_general'} if selected is None else selected
+            if selected is None and not {'OMFITlib_tgyro_plot_selection', 'OMFITlib_tglf_presets'} <= wanted:
+                raise TemplateError('模板缺少独立 TGYRO 绘图或预设依赖')
+            for key in wanted:
+                if not python_node(raw(after, key)) or (before is not MISSING and
+                        raw(before, key) is not MISSING and not python_node(raw(before, key))):
+                    raise TemplateError('独立 TGYRO 代码节点类型不一致：' + location(path + (key,)))
+            if before is MISSING:
+                for key in keys(after):
+                    if key not in wanted:
+                        del after[key]
+                self._operation(path, before, after)
+            else:
+                self.guards.append((path, before, tuple(keys(before))))
+                for key in sorted(wanted):
+                    self._operation(path + (key,), raw(before, key), raw(after, key))
+        self.companion_modules.append(TGYRO_TARGET)
 
     def _before(self, path):
         if len(path) > 1 and path[0] == GROUP and path[1] in self.relocations:
@@ -464,7 +523,7 @@ class LivePlan:
                 child = raw(node, key)
                 if module(child):
                     visit(child, path + (key,))
-        for name in self.prepared.release['roots']:
+        for name in self.prepared.release['roots'] + self.companion_modules:
             visit(raw(self.omfit, name), (name,))
         if raw(self.omfit, GROUP) is MISSING:
             for name, node in self.relocations.items():
@@ -513,7 +572,7 @@ class LivePlan:
                     standalone_output=self.bare_output_source is not MISSING,
                     archive_sources=list(self.archive_index.sources), archive_issues=list(self.archive_index.issues),
                     data_policy=self.prepared.data_policy, settings_policy=self.prepared.settings_policy,
-                    updated_modules=[name for name in self.prepared.release['roots']
+                    updated_modules=[name for name in self.prepared.release['roots'] + self.companion_modules
                                      if name in scope and name not in self.added_modules],
                     added_modules=[name for name in self.added_modules if name in scope],
                     changes=[dict(path=location(op['path']), bytes=None if op['data'] else
