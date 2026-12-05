@@ -633,3 +633,12 @@ CGYRO 的远程执行使用 `cgyro_run_state.native_remote_execute(ui, ...)`，�
 - 打包检查将 `SyntaxWarning` / `DeprecationWarning` 视为错误。旧字符串仅转义无效的反斜线，修复前后 AST（不含位置）相同；不用盲目加 `r` 改变同一字符串中有效的换行或制表符。
 
 针对性回归：`test_tk_callbacks`、`test_cgyro_wait`、`test_project_history`、`test_source_escapes`。新共享库必须同时登记到顶层、独立工程与独立模板管理器的 `OMFITsave.txt`，并通过原生导入缓存清理测试；只更新磁盘文件不算完整交付。
+
+
+## TGYRO 最小残差与文献预设（1.24.78）
+
+TGYRO 结果选择由 `OMFITlib_tgyro_plot_selection` 统一处理。最低点读取 `out.tgyro.residual` 的 ITERATION 标量，不混用 OMFIT 派生 convergence；相同最低值取最后一次。编号剖面按文件名匹配，不能按 collection 位置猜迭代。对比中的每个运行独立选择，图例显示迭代号；结果对象只读。
+
+`OMFITlib_tglf_presets.PAPER_PRESETS` 是 TGLF 扫描及 TGYRO 的三套文献开关单一来源。TGYRO 显式应用按钮写 INPUTS/input.tglf，设置 revision=0；切换/恢复释放之前的字段并保留后续显式编辑，禁止在刷新时重写自定义 ALPHA_ZF 或 ALPHA_MACH。
+
+`tools/build_maintenance_commandbox.py --tgyro-only` 生成独立 TGYRO_GACODE 更新器。它验证内嵌代码包后使用配套模板引擎，仅映射指定 GUI/PLOTS 和依赖 LIB，不更新 OMFITlib_general，不读取或迁移计算数据，不修改其他独立 TGYRO 模块。单独安装器需作为发布附件校验；普通模板根仍是 CGYRO_TGLF_scan 和 OMFITtemplates。

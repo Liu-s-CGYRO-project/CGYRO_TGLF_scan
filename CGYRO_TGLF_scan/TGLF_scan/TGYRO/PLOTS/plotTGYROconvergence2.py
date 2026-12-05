@@ -1,17 +1,21 @@
 # -*-Python-*-
 # Created by grierson at 03 Aug 2016  13:24
 
+from OMFITlib_tgyro_plot_selection import residual_history
+
 defaultVars(loggb=False, gb=True)
 
 output = root['OUTPUTS']['output']
-# Use convergence to define the last iteration
-nit = len(output['convergence'])
+residual, selected, metric = residual_history(output, root['SETTINGS'])
+nit = len(residual)
 
 fn = FigureNotebook(0, 'TGYRO Flux Convergence')
 fig, ax = fn.subplots(label='Global Residual')
-ax.plot(arange(nit), output['convergence'], marker='o')
+ax.plot(arange(nit), residual, marker='o')
+ax.axvline(selected, ls='--', color='0.35', label=f'It #{selected} ({residual[selected]:.6g})')
+ax.legend()
 ax.set_xlabel('Iteration')
-ax.set_ylabel('Residual')
+ax.set_ylabel(metric)
 ax.set_yscale('log')
 cornernote('%s' % ((root['SETTINGS']['EXPERIMENT']['runid'])), '', ax=ax)
 
@@ -207,6 +211,6 @@ for chkey, chtex, chname, mks in zip(
         if chkey == 'p' and chtex == 'S_i':
             ax.set_ylabel('p_i' + ' ' + '$({})$'.format(mks))
     l = ax.legend(loc='upper left')
-    l.draggable()
+    l.set_draggable(True)
     l.get_frame().set_alpha(0.25)
     cornernote('%s' % ((root['SETTINGS']['EXPERIMENT']['runid'])), '', ax=ax)

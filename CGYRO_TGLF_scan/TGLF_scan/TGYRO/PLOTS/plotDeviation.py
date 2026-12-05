@@ -6,6 +6,8 @@ This script also plot RMS and Offset defined in J.E. Kinsey et al 2011 Nucl. Fus
 """
 
 
+from OMFITlib_tgyro_plot_selection import plot_iteration
+
 defaultVars(
     run_db=scratch.get('plot_runids', []),  # RUN_DB outputs
     labels=scratch.get('plot_runids', []),
@@ -22,17 +24,21 @@ offset_Te = []
 offset_Ti = []
 # -----------------------------
 
+iteration_labels = []
 for n, ids in enumerate(run_db):
-    rho_tgyro = root['RUN_DB'][ids]['OUTPUTS']['output']['rho'][-1, :]
-    Te_tgyro = root['RUN_DB'][ids]['OUTPUTS']['output']['te'][-1, :]
-    Ti_tgyro = root['RUN_DB'][ids]['OUTPUTS']['output']['ti1'][-1, :]
+    output = root['RUN_DB'][ids]['OUTPUTS']['output']
+    step = plot_iteration(output, root['SETTINGS'])
+    iteration_labels.append(f'{labels[n]} (it {step})')
+    rho_tgyro = output['rho'][step, :]
+    Te_tgyro = output['te'][step, :]
+    Ti_tgyro = output['ti1'][step, :]
 
     rho = root['RUN_DB'][ids]['PROFILES_GEN']['input.gacode']['rho']
     Te = root['RUN_DB'][ids]['PROFILES_GEN']['input.gacode']['Te']
     Ti = root['RUN_DB'][ids]['PROFILES_GEN']['input.gacode']['Ti_1']
 
-    alte_tgyro = root['RUN_DB'][ids]['OUTPUTS']['output']['a/Lte'][-1, :]
-    alti_tgyro = root['RUN_DB'][ids]['OUTPUTS']['output']['a/Lti1'][-1, :]
+    alte_tgyro = output['a/Lte'][step, :]
+    alti_tgyro = output['a/Lti1'][step, :]
 
     alte = root['RUN_DB'][ids]['PROFILES_GEN']['input.gacode']['dlntedr']
     alti = root['RUN_DB'][ids]['PROFILES_GEN']['input.gacode']['dlntidr_1']
@@ -86,7 +92,7 @@ for n, ids in enumerate(run_db):
     offset_Ti.append((N * sum(sigma_ti)) / ((N * sum(Ti_exp)) ** 0.5))
     # --------------------------------------------------------
 
-    ax1.plot(rho_tgyro, diff_te, 'o-', label=f'{labels[n]}')
+    ax1.plot(rho_tgyro, diff_te, 'o-', label=iteration_labels[n])
     ax1.grid(color='k', linestyle='-', linewidth=2, alpha=0.2)
     ax1.set_ylabel('$\\Delta \\; T_e \\; [\\%]$')
     ax1.axhline(y=0, linestyle='--', color='r')
@@ -122,7 +128,7 @@ ti_rms = ax1.bar(x + width / 2, rms_Ti, width, label='Ti')
 
 ax1.legend()
 ax1.set_xticks(x)
-ax1.set_xticklabels(labels)
+ax1.set_xticklabels(iteration_labels)
 ax1.set_ylabel(r'RMS error $\sigma$')
 
 te_offset = ax2.bar(x - width / 2, offset_Te, width, label='Te')
@@ -131,7 +137,7 @@ ti_offset = ax2.bar(x + width / 2, offset_Ti, width, label='Ti')
 ax2.axhline(y=0, linewidth=2, linestyle='-', color='k')
 ax2.legend()
 ax2.set_xticks(x)
-ax2.set_xticklabels(labels)
+ax2.set_xticklabels(iteration_labels)
 ax2.set_ylabel(r'Offset $f_T$')
 
 

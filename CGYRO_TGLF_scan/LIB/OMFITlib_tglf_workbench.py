@@ -1,6 +1,7 @@
 """TGLF input selection and explicit scan plans, without running a solver."""
 from builtins import abs, all, any, bool, dict, enumerate, float, int, isinstance, len, list, max, min, next, range, set, sorted, str, tuple
 from collections import OrderedDict
+from OMFITlib_tglf_presets import PAPER_PRESETS
 import copy
 import math
 
@@ -24,13 +25,6 @@ _sat1 = dict(_sat0, SAT_RULE=1, ALPHA_ZF=1.)
 _sat2 = dict(_sat1, SAT_RULE=2, KYGRID_MODEL=4, NBASIS_MAX=6, UNITS='CGYRO',
              XNU_MODEL=3, WDIA_TRAPPED=1., USE_AVE_ION_GRID=True)
 SCENARIO_FIELDS = tuple(_sat0)
-# Only switches listed in the table or supplied input cards are overrides.
-# In particular the four species in Kim's JET case describe its input plasma.
-_paper_common = dict(SAT_RULE=2, NMODES=6, NKY=19, NBASIS_MIN=2, NBASIS_MAX=6,
-                     USE_BPER=True, USE_BPAR=False, USE_AVE_ION_GRID=True,
-                     ALPHA_MACH=0.0, ALPHA_E=1.0, ALPHA_QUENCH=0.0)
-_paper_cards = dict(_paper_common, XNU_MODEL=3, WIDTH_MIN=-0.3, WIDTH=3.0, WDIA_TRAPPED=1.0,
-                    USE_MHD_RULE=True, UNITS='CGYRO', ALPHA_ZF=-1.0)
 SCENARIOS = OrderedDict([
     ('input', ('沿用当前设置', {})),
     ('custom', ('自定义', {})),
@@ -41,10 +35,8 @@ SCENARIOS = OrderedDict([
     ('jet', ('JET · SAT2', dict(_sat2, NKY=17, NMODES=5))),
     ('st', ('ST', dict(_sat1, KYGRID_MODEL=4))),
     ('iter', ('ITER', dict(_sat1, NKY=20, KYGRID_MODEL=4))),
-    ('kim_jet', ('Kim（JET）', dict(_paper_common, GEOMETRY_FLAG=1, KYGRID_MODEL=4, FILTER=2.0))),
-    ('di_siena_iter', ('Di Siena（ITER）', dict(_paper_cards, KYGRID_MODEL=4, FILTER=-0.1))),
-    ('najlaoui_jet', ('Najlaoui（JET）', dict(_paper_cards, KYGRID_MODEL=1, FILTER=-1.5))),
 ])
+SCENARIOS.update(PAPER_PRESETS)
 USER_SCENARIO_PREFIX = 'user:'
 DEFAULT_SCAN_PRESETS = ('kim_jet', 'di_siena_iter', 'najlaoui_jet')
 INTEGERS = INPUT_INTEGERS | {'并发任务数', 'UQ 参数数', '样本数', '扫描点数'}

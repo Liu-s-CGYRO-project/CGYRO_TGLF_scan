@@ -2,6 +2,8 @@
 Compare TGYRO results with experemental data from OMFITprofiles or QUICKFIT module
 """
 
+from OMFITlib_tgyro_plot_selection import plot_iteration
+
 defaultVars(
     run_db=scratch.get('plot_runids', []),
     tav=root['PROFILES_GEN']['TRXPL']['SETTINGS']['EXPERIMENT']['avgtim'],
@@ -214,12 +216,13 @@ for n, field in enumerate(fields_to_plot):
 
         tgyro = root['RUN_DB'][runID]['OUTPUTS']['output']
 
-        tgyro_var = tgyro[TGYROname][-1] * tgyro_scale
+        step = plot_iteration(tgyro, root['SETTINGS'])
+        tgyro_var = tgyro[TGYROname][step] * tgyro_scale
 
         if field == 'omega':
             tgyro_var = abs(tgyro_var)
 
-        tgyro_rho = tgyro['rho'][-1]
+        tgyro_rho = tgyro['rho'][step]
 
         label_list = []
         if len(legend_label) < len(run_db):
@@ -229,7 +232,7 @@ for n, field in enumerate(fields_to_plot):
 
         # plot TGYRO prediction, interpolation to rho=0 is ploted by dashed lines
 
-        (line,) = ax.plot(tgyro_rho[1:], tgyro_var[1:], marker=marker_tgyro, markersize=markersize_tgyro, lw=linewidth, label=label_list)
+        (line,) = ax.plot(tgyro_rho[1:], tgyro_var[1:], marker=marker_tgyro, markersize=markersize_tgyro, lw=linewidth, label=f'{label_list} (it {step})')
         if plot_interpolation:
             ax.plot(tgyro_rho[0:2], tgyro_var[0:2], lw=linewidth - 1, linestyle='--', color=line.get_color())
 

@@ -1,3 +1,5 @@
+from OMFITlib_tgyro_plot_selection import residual_history
+
 # -*-Python-*-
 # Created by thomek at 27 Sep 2016  16:43
 
@@ -13,6 +15,8 @@ for i, run in enumerate(scratch['plot_runids']):
         printi('This will plot only {} runs at once'.format(len(mk)))
     else:
         output = root['RUN_DB'][run]['OUTPUTS']['output']
-        nit = len(output['convergence'])
-        plot(arange(nit), output['convergence'], marker=mk[i], label=run)
-        legend(loc='best').draggable(True)
+        residual, selected, metric = residual_history(output, root['SETTINGS'])
+        line, = plot(arange(len(residual)), residual, marker=mk[i], label=f'{run}, {metric}, it {selected} ({residual[selected]:.6g})')
+        axvline(selected, color=line.get_color(), ls='--', lw=1)
+if scratch['plot_runids']:
+    legend(loc='best').set_draggable(True)

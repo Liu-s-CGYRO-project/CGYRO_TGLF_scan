@@ -1,13 +1,12 @@
 # -*-Python-*-
 # Created by cholland at 2015/03/17 12:25
 
-defaultVars(exp_profiles=input_gacode, input=root['INPUTS']['input.tgyro'], output=root['OUTPUTS']['output'])
+from OMFITlib_tgyro_plot_selection import plot_iteration, profile_curve, saved_profile
 
-if output['eflux_e_tot'].shape[0] > 1:
-    iteration = output['eflux_e_tot'].shape[0] - 1
-else:
-    iteration = 0
-idx = -1
+defaultVars(exp_profiles=input_gacode, input=root['INPUTS']['input.tgyro'], output=root['OUTPUTS']['output'], nit=None)
+
+iteration = plot_iteration(output, root['SETTINGS'], nit)
+snapshot = saved_profile(output, iteration)
 
 fig, axs = subplots(4, 2, sharex=True, squeeze=False, sharey=False, num=gcf().number)
 fig.suptitle(
@@ -74,10 +73,10 @@ sca(axs.flat[0])
 gca().set_ylabel('$T_i$ (keV)')
 y0 = output['ti1'][iteration, :]
 plot(x0, y0, marker='o', ls='', color='red')
-Ti_tgyro = output.sprofile('ti1', x=xtitle)[:, idx]
+Ti_tgyro = np.interp(x_tgyro, *profile_curve(output, iteration, snapshot, 'ti1', 'Ti_1', 1.0, xtitle))
 plot(x_tgyro, Ti_tgyro, ls='-', label='model', color='red')
 plot(x_exp, Ti_exp, label='expt.', ls='--', color='black')
-legend(loc='best').draggable(True)
+legend(loc='best').set_draggable(True)
 
 # plot Qi
 sca(axs.flat[1])
@@ -87,14 +86,14 @@ plot(x0, output['eflux_i_target'][iteration, :] * Q_gB, ls='-', color='black', l
 plot(x0, output['eflux_i_tot'][iteration, :] * Q_gB, ls='-', marker='o', color='red', label='model (tot)')
 Qi_neo = output['eflux_i1_neo'][iteration, :]
 plot(x0, Qi_neo * Q_gB, ls='-', marker='o', color='blue', label='neoclassical')
-# legend(loc='best').draggable(True)
+# legend(loc='best').set_draggable(True)
 
 # plot Te
 sca(axs.flat[2])
 gca().set_ylabel('$T_e$ (keV)')
 y0 = output['te'][iteration, :]
 plot(x0, y0, marker='o', ls='', color='red')
-Te_tgyro = output.sprofile('te', x=xtitle)[:, idx]
+Te_tgyro = np.interp(x_tgyro, *profile_curve(output, iteration, snapshot, 'te', 'Te', 1.0, xtitle))
 plot(x_tgyro, Te_tgyro, ls='-', label='model', color='red')
 plot(x_exp, Te_exp, label='expt.', ls='--', color='black')
 
@@ -102,18 +101,17 @@ plot(x_exp, Te_exp, label='expt.', ls='--', color='black')
 sca(axs.flat[3])
 gca().set_ylabel('$Q_e$ (W/$cm^2$)')
 plot(x_exp, exp_Q_e, label='power balance', ls='--', color='black')
-legend(loc='best').draggable(True)
 plot(x0, output['eflux_e_target'][iteration, :] * Q_gB, ls='-', color='black', label='target')
 plot(x0, output['eflux_e_tot'][iteration, :] * Q_gB, ls='-', marker='o', color='red', label='model (tot)')
 plot(x0, output['eflux_e_neo'][iteration, :] * Q_gB, ls='-', marker='o', color='blue', label='neoclassical')
-legend(loc='best').draggable(True)
+legend(loc='best').set_draggable(True)
 
 # plot ne
 sca(axs.flat[4])
 gca().set_ylabel('$n_e$ ($10^{19}/m^3$)')
 y0 = output['ne'][iteration, :] / 1e13
 plot(x0, y0, marker='o', ls='', color='red')
-ne_tgyro = output.sprofile('ne', x=xtitle)[:, idx] / 1e13
+ne_tgyro = np.interp(x_tgyro, *profile_curve(output, iteration, snapshot, 'ne', 'ne', 1e-13, xtitle))
 plot(x_tgyro, ne_tgyro, ls='-', label='model', color='red')
 plot(x_exp, ne_exp, label='expt.', ls='--', color='black')
 
@@ -131,7 +129,7 @@ elif root['INPUTS']['input.tgyro']['LOC_PFLUX_METHOD'] == 1:
 plot(x0, 1.5 * output['pflux_e_target'][iteration, :] * Q_gB, ls='-', color='black')
 plot(x0, 1.5 * output['pflux_e_tot'][iteration, :] * Q_gB, ls='-', marker='o', color='red')
 plot(x0, 1.5 * output['pflux_e_neo'][iteration, :] * Q_gB, ls='-', marker='o', color='blue')
-legend(loc='best').draggable(True)
+legend(loc='best').set_draggable(True)
 
 # plot R*omega
 sca(axs.flat[6])

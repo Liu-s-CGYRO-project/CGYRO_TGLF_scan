@@ -1,9 +1,16 @@
 # -*-Python-*-
 # Created by grierson at 03  Aug 2016  17:13
 
+from OMFITlib_tgyro_plot_selection import plot_iteration, profile_curve, saved_profile
+
 defaultVars(iteration_step=None)
 
 runs = root['RUN_DB']
+selections = {}
+for run in scratch['plot_runids']:
+    outputs = runs[run]['OUTPUTS']
+    nit = plot_iteration(outputs['output'], root['SETTINGS'], iteration_step)
+    selections[run] = nit, saved_profile(outputs['output'], nit, outputs.get('input.gacode', None))
 
 fig, ax = plt.subplots(2, 4)
 
@@ -24,25 +31,16 @@ for ip, ipkey, opkey, lpkey, ptex, pname, punits, pscale in zip(
         output = root['RUN_DB'][run]['OUTPUTS']['output']
         a = np.max(input['rmin'])
 
-        # Conditional for a zero iteration run
-        nit = len(output['convergence']) - 1
-        if nit == 0:
-            printi('Not plotting {}: 0 iterations'.format(run))
-            continue
-        if iteration_step is not None:
-            input_new = list(root['RUN_DB'][run]['OUTPUTS']['output']['input_gacode_evolution'].values())[iteration_step]
-        elif 'input.gacode' in root['RUN_DB'][run]['OUTPUTS']:
-            input_new = root['RUN_DB'][run]['OUTPUTS']['input.gacode']
-        else:
-            input_new = None
+        nit, input_new = selections[run]
+        run_label = f'{run} (it {nit})'
 
         # Profiles in rho
         if i == 0:
             ax[0, ip].plot(input['rho'], input[ipkey], color='grey', label='Target', linewidth=2)  # Legend label
         else:
             ax[0, ip].plot(input['rho'], input[ipkey], color='grey')
-        if input_new is not None:
-            ax[0, ip].plot(input_new['rho'], input_new[ipkey], label=run, linewidth=2)
+        x, y = profile_curve(output, nit, input_new, opkey, ipkey, pscale)
+        ax[0, ip].plot(x, y, label=run_label, linewidth=2)
 
         # a/L_X in rho
         if ipkey == 'omega0':
@@ -69,15 +67,16 @@ for ip, ipkey, opkey, lpkey, ptex, pname, punits, pscale in zip(
             if ylim2[1] > ylim[1]:
                 ylim[1] = ylim2[1]
         ax[1, ip].plot(input['rho'], aol, color='grey', linewidth=2)
-        ax[1, ip].plot(output['rho'][nit, :], aolt[nit, :], label=run, linewidth=2)
+        ax[1, ip].plot(output['rho'][nit, :], aolt[nit, :], label=run_label, linewidth=2)
 
     # Labels for profiles
     ax[0, ip].set_title(pname)
     ax[0, ip].set_ylabel('${}$'.format(ptex))
-    ax[0, 0].legend(loc='best').draggable(True)
 
     # Labels for a/L_X
     ax[1, ip].set_title('Norm. Inverse Scale Length')
     ax[1, ip].set_xlabel('$\\rho$')
     ax[1, ip].set_ylim(ylim)
     ax[1, ip].set_ylabel(ylab)
+
+ax[0, 0].legend(loc='best').set_draggable(True)

@@ -650,3 +650,7 @@
 ['CGYRO_scan']['LIB']['OMFITlib_plot_labels'] <-:-:-> OMFITpythonTask <-:-:-> ./LIB/OMFITlib_plot_labels.py <-:-:-> {}
 ['CGYRO_scan']['LIB']['OMFITlib_plot_style'] <-:-:-> OMFITpythonTask <-:-:-> ./LIB/OMFITlib_plot_style.py <-:-:-> {}
 ['DOCS']['CGYRO_TRANSPORT.md'] <-:-:-> OMFITascii <-:-:-> ./DOCS/CGYRO_TRANSPORT.md <-:-:-> {}
+['LIB']['OMFITlib_tglf_presets'] <-:-:-> OMFITpythonTask <-:-:-> ./LIB/OMFITlib_tglf_presets.py <-:-:-> {}
+['TGLF_scan']['LIB']['OMFITlib_tglf_presets'] <-:-:-> OMFITpythonTask <-:-:-> ./LIB/OMFITlib_tglf_presets.py <-:-:-> {}
+['TGLF_scan']['TGYRO']['LIB']['OMFITlib_tglf_presets'] <-:-:-> OMFITpythonTask <-:-:-> ./LIB/OMFITlib_tglf_presets.py <-:-:-> {}
+['TGLF_scan']['TGYRO']['LIB']['OMFITlib_tgyro_plot_selection'] <-:-:-> OMFITpythonTask <-:-:-> ./LIB/OMFITlib_tgyro_plot_selection.py <-:-:-> {}

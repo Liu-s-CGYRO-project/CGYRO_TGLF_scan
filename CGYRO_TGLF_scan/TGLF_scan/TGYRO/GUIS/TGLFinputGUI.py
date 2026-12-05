@@ -8,6 +8,7 @@ defaultVars parameters
 ----------------------
 :param kw1: kw1 can be passed to this script as <path to script>.run(kw1='hello')
 """
+from OMFITlib_tglf_presets import PAPER_PRESETS, apply_tgyro_preset
 from OMFITlib_gui_api import adapt
 from OMFITlib_tglf_parameter_help import parameter_help
 OMFITx = adapt(OMFITx)
@@ -25,6 +26,20 @@ inp_loc_tgyro = eval(inp_loc_tgyro_str)
 settings_loc = eval(settings_loc_str)
 
 OMFITx.Tab('TGLF')
+
+# Selection alone does not mutate inputs; the explicit Apply action does.
+paper_state = settings_loc.setdefault('TGLF_PAPER_PRESET', {})
+OMFITx.ComboBox(settings_loc_str + "['TGLF_PAPER_PRESET']['chosen']",
+               dict([('恢复应用前设置', 'input')] + [(label, key) for key, (label, values) in PAPER_PRESETS.items()]),
+               lbl='文献预设', default='input', refresh_tree=False)
+
+def apply_paper(location=None):
+    apply_tgyro_preset(settings_loc, inp_loc_tree, inp_loc_tgyro, paper_state['chosen'])
+
+OMFITx.Button('应用文献预设 / 恢复', apply_paper, updateGUI=True,
+              refresh_scope='section', refresh_tree=False)
+OMFITx.Label('应用到本次 TGYRO 的 input.tglf；粒子组成沿用实际输入。')
+
 # TGLF model
 
 OMFITx.CheckBox(
@@ -96,11 +111,6 @@ if settings_loc['PHYSICS']['Customized_TGLF_input'] == False:
     OMFITx.Separator('以下设置由 TGLF 参数方案预先定义。', foreground='black')
 
 else:
-    if inp_loc_tree['SAT_RULE'] == 0:
-        inp_loc_tree['ALPHA_ZF'] = 0
-    else:
-        inp_loc_tree['ALPHA_ZF'] = 1
-
     OMFITx.Separator('自定义设置', foreground='black')
 
 OMFITx.Entry(
@@ -379,5 +389,5 @@ if inp_loc_tgyro['TGYRO_TGLF_REVISION'] == 4:
         help='''Multiplies parallel velocity for all species.''',
         refresh_tree=False,
     )
-else:
+elif not settings_loc['PHYSICS']['Customized_TGLF_input']:
     inp_loc_tree['ALPHA_MACH'] = 0.0

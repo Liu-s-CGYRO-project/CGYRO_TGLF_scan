@@ -5,13 +5,13 @@
 # Each panel is initial and final fluxes in first and
 # second row, respectively.
 
+from OMFITlib_tgyro_plot_selection import plot_iteration
+
 defaultVars(loggb=False, gb=True, nit=None)
 
 input = root['INPUTS']['input.tgyro']
 output = root['OUTPUTS']['output']
-# Use convergence to define the last iteration
-if nit is None:
-    nit = len(output['convergence']) - 1
+nit = plot_iteration(output, root['SETTINGS'], nit)
 
 fn = FigureNotebook(0, 'TGYRO Flux Matching')
 
@@ -23,7 +23,7 @@ for chkey, chsym, chtex, chname, mks in zip(
     ['MW/m^2', 'e19m^2/s', 'J/m^2', 'MW'],
 ):
     fig, ax = fn.subplots(2, 2, label=chname, sharex=False)
-    title = ['Initial Iteration #0', 'Final Iteration #{}'.format(nit)]
+    title = ['Initial Iteration #0', 'Selected Iteration #{}'.format(nit)]
     # i and it are indicies for iteration
     for i, it in enumerate([0, nit]):
         if gb:
@@ -31,6 +31,7 @@ for chkey, chsym, chtex, chname, mks in zip(
                 try:
                     scale = 1 / output['{}_GB'.format(chsym)][it, :]
                 except KeyError:
+                    scale = np.ones(output['rho'].shape[1])
                     printe('{}'.format(chsym) + '_GB is not presently available in this copy of gacode. Using MKS units')
             else:
                 scale = np.ones(output['rho'].shape[1])
@@ -103,5 +104,5 @@ for chkey, chsym, chtex, chname, mks in zip(
             else:
                 ax[i, j].set_ylabel('${}_{}({})$'.format(chtex, ei, mks))
             l = ax[i, j].legend(loc='best')
-            l.draggable()
+            l.set_draggable(True)
             cornernote('%s' % ((root['SETTINGS']['EXPERIMENT']['runid'])), '', ax=ax[i, j])

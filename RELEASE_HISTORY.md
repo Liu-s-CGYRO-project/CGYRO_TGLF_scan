@@ -1,3 +1,10 @@
+# 1.24.78 · TGYRO 最小残差绘图与文献预设（2026-12-05）
+
+- 单次运行与运行对比增加“绘制 Convergence 最小的迭代”。参考用户提供的 CGYRO_99948 实现，从 out.tgyro.residual 读取求解器全局残差；有效最小值相同取最后一次，迭代零有效，缺失或损坏时明确报错。
+- 各运行独立选取迭代；剖面、梯度、通量、汇总及实验比较保持同一步。按 input.gacode.<迭代号> 匹配平滑剖面，缺失时使用对应求解网格，不能误用最终剖面。收敛历史标出所选迭代。
+- TGYRO 与 TGLF 扫描共享 Kim（JET）、Di Siena（ITER）、Najlaoui（JET）开关定义。点击“应用文献预设 / 恢复”写入 input.tglf，应用预设时设 TGYRO_TGLF_REVISION=0；实际粒子组成保持。切换释放上一套独有参数，刷新不再重置自定义 ALPHA_ZF / ALPHA_MACH。
+- 附带独立 TGYRO_GACODE 的离线更新脚本，通过原生模板事务更新指定 GUI、PLOTS 和配套 LIB，保留原输入、结果、设置、local 脚本及 OMFITlib_general。其他 TGYRO_GACODE_old/new 模块不属于此脚本的目标。
+
 # 1.24.77 · CGYRO 高分辨率参考曲线（2026-12-03）
 
 - 单变量收敛扫描新增“增加高分辨率参考曲线”，默认启用 N_ENERGY=24、N_XI=48，可修改或关闭；原基准、扫描取值和增长率比值分母不变。

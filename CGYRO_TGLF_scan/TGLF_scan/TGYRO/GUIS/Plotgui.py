@@ -20,6 +20,9 @@ OMFITx.TitleGUI('TGYRO 结果绘图')
 OMFITx.Tab('单次运行')
 if 'output' in root['OUTPUTS']:
     OMFITx.Separator()
+    OMFITx.CheckBox("root['SETTINGS']['plot_minimum_residual']", '绘制 Convergence 最小的迭代',
+                    default=False, refresh_tree=False,
+                    help='按 out.tgyro.residual 的全局残差选择；相同最小值取最后一次。对比时各运行独立选择，剖面、梯度、通量使用同一步。')
     OMFITx.CheckBox("scratch['plot_gb']", '绘制回旋玻姆归一化通量', default=True, refresh_tree=False)
     OMFITx.CheckBox("scratch['plot_loggb']", '回旋玻姆通量采用对称对数坐标', default=False, refresh_tree=False)
     OMFITx.Separator()
@@ -44,6 +47,9 @@ else:
     OMFITx.Separator()
     OMFITx.ListEditor("scratch['plot_runids']", list(root['RUN_DB'].keys()), lbl='选择运行记录', default=[], unique=True, updateGUI=False, refresh_tree=False)
     OMFITx.Separator()
+    OMFITx.CheckBox("root['SETTINGS']['plot_minimum_residual']", '绘制 Convergence 最小的迭代',
+                    default=False, refresh_tree=False,
+                    help='按 out.tgyro.residual 的全局残差选择；相同最小值取最后一次。对比时各运行独立选择，剖面、梯度、通量使用同一步。')
     OMFITx.CheckBox("scratch['plot_gb']", '绘制回旋玻姆归一化通量', default=True, refresh_tree=False)
     OMFITx.CheckBox("scratch['plot_loggb']", '回旋玻姆通量采用对称对数坐标', default=False, refresh_tree=False)
     OMFITx.Separator()

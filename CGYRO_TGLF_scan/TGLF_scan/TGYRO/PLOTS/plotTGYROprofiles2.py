@@ -2,6 +2,8 @@
 # Created by grierson at 03 Aug 2016  09:13
 
 # Plot input profiles and scale length and compare with solution and input.gacode.new
+from OMFITlib_tgyro_plot_selection import plot_iteration, saved_profile
+
 defaultVars(nit=None)
 
 # Inputs
@@ -10,13 +12,8 @@ a = np.max(input['rmin'])
 
 # Outputs
 output = root['OUTPUTS']['output']
-if 'input.gacode' in root['OUTPUTS']:
-    input_new = root['OUTPUTS']['input.gacode']
-else:
-    input_new = None
-
-if nit is None:
-    nit = len(output['convergence']) - 1
+nit = plot_iteration(output, root['SETTINGS'], nit)
+input_new = saved_profile(output, nit, root['OUTPUTS'].get('input.gacode', None))
 
 ipkeys = ['Te', 'Ti_1', 'ne', 'omega0']
 opkeys = ['te', 'ti1', 'ne', 'w0']
@@ -100,19 +97,21 @@ for ipkey, opkey, lpkey, ptex, pname, punit, pscale in zip(ipkeys, opkeys, lpkey
     ax[1, 0].set_ylabel(ylab)
 
     # Profiles in iteration
+    for axis in ax[:, 1]:
+        axis.axvline(nit, color='0.4', ls='--', lw=1)
     c = cm.rainbow_r(linspace(0, 1, len(output['rho'][0, :])))
     for i, r in enumerate(output['rho'][0, :]):
-        ax[0, 1].plot(arange(nit + 1), output[opkey][:, i], marker='o', markersize=2.0, label='$\\rho$={0:0.2f}'.format(r), color=c[i])
+        ax[0, 1].plot(arange(output['rho'].shape[0]), output[opkey][:, i], marker='o', markersize=2.0, label='$\\rho$={0:0.2f}'.format(r), color=c[i])
     l = ax[0, 1].legend(loc='upper left')
-    l.draggable()
+    l.set_draggable(True)
     l.get_frame().set_alpha(0.25)
     ax[0, 1].set_title(pname)
 
     # a/L_X in iteration
     for i, r in enumerate(output['rho'][0, :]):
-        ax[1, 1].plot(arange(nit + 1), aolt[:, i], marker='o', markersize=2.0, label='$\\rho$={0:0.2f}'.format(r), color=c[i])
+        ax[1, 1].plot(arange(output['rho'].shape[0]), aolt[:, i], marker='o', markersize=2.0, label='$\\rho$={0:0.2f}'.format(r), color=c[i])
     l = ax[1, 1].legend(loc='upper left')
-    l.draggable()
+    l.set_draggable(True)
     l.get_frame().set_alpha(0.25)
     ax[1, 1].set_title('Norm. Inverse Scale Length')
     ax[1, 1].set_xlabel('Iteration')

@@ -55,3 +55,14 @@ Kim（JET）还设置 Miller 几何 `GEOMETRY_FLAG=1`。表 5 中的 `NS=4` 描�
 中文说明根据 [GACODE 参数字母列表](https://gacode.io/tglf/tglf_list.html)、[参数表](https://gacode.io/tglf/tglf_table.html) 和 [官方输入定义](https://github.com/gafusion/gacode/blob/master/tglf/bin/tglf_defaults.py) 核对，日期为 2026-10-27。默认值以输入定义为参考；官网两张表之间的差异、弃用项和未完整说明的专家项均作标注，不猜测单位。使用中的输入值优先于参考值。
 
 旧工程更新代码后，关闭原工作台窗口再打开即可使用新目录及帮助；原有扫描选择、输入和结果保留，无需整理或重新收集结果。
+
+
+## TGYRO 中的文献预设与迭代选择
+
+TGYRO → TGLF → 文献预设中选择 Kim（JET）、Di Siena（ITER）或 Najlaoui（JET），点击“应用文献预设 / 恢复”。它使用与 TGLF 扫描相同的模型开关，直接写入 TGYRO 提交时复制到各半径目录的 input.tglf，并将 TGYRO_TGLF_REVISION 设为 0，保留输入物种。选择“恢复应用前设置”并应用可撤销仍未被手动改动的预设字段。
+
+Plot / Compare plot 勾选“绘制 Convergence 最小的迭代”后，按 out.tgyro.residual 中 ITERATION 行报告的全局残差选取已保存的迭代，忽略 NaN、无穷和负值，相同最小值取最后一次。所有半径与通道使用该次运行的同一迭代；各运行分别选择。取消勾选使用最终迭代。完整历史图保留全部历史并标记选中位置。
+
+此值采用用户 CGYRO_99948 参考工程的求解器原始指标，可能不同于 OMFIT 对各残差分量再求和的 convergence。最低残差用于选择展示快照，并不单独证明物理收敛。对应 input.gacode.<迭代号> 不存在时，绘制相同迭代的求解网格值；不混入最终剖面。
+
+内置 TGYRO 随模板更新。工程顶层独立 TGYRO_GACODE 需要运行 omfit-tgyro-update-1.24.78.py，然后关闭重开其 GUI，另存一个新工程。该脚本不修改 TGYRO_GACODE_old/new，也不覆盖输入、结果或原工程 ZIP。

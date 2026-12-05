@@ -1,0 +1,177 @@
+{
+  "version": "1.24.78",
+  "date": "2026-12-05",
+  "windows": {
+    "suites": [
+      {
+        "suite": "test_tglf_legacy_ui",
+        "tests": 8,
+        "status": "passed",
+        "log": "dist/tgyro-features-tests/test_tglf_legacy_ui.log"
+      },
+      {
+        "suite": "test_tglf_parameters",
+        "tests": 48,
+        "status": "passed",
+        "log": "dist/tgyro-features-tests/test_tglf_parameters.log"
+      },
+      {
+        "suite": "test_tgyro_features",
+        "tests": 9,
+        "status": "passed",
+        "log": "dist/tgyro-postbuild-1.24.78/test_tgyro_features.log"
+      },
+      {
+        "suite": "test_maintenance_tools",
+        "tests": 14,
+        "status": "passed",
+        "log": "dist/tgyro-updater-1.24.78/test_maintenance_tools.log"
+      },
+      {
+        "suite": "test_project",
+        "tests": 46,
+        "status": "passed",
+        "log": "dist/tgyro-core-1.24.78/test_project.log"
+      },
+      {
+        "suite": "test_tglf_multi",
+        "tests": 27,
+        "status": "passed",
+        "log": "dist/tgyro-core-1.24.78/test_tglf_multi.log"
+      },
+      {
+        "suite": "manager_test_manager_startup",
+        "tests": 11,
+        "status": "passed",
+        "log": "dist/tgyro-gui-1.24.78/manager_test_manager_startup.log"
+      },
+      {
+        "suite": "manager_test_ui",
+        "tests": 47,
+        "status": "passed",
+        "log": "dist/tgyro-manager-1.24.78/manager_test_ui.log"
+      },
+      {
+        "suite": "test_font_ui_boundaries",
+        "tests": 7,
+        "status": "passed",
+        "log": "dist/tgyro-gui-1.24.78/test_font_ui_boundaries.log"
+      },
+      {
+        "suite": "test_gui_font_performance",
+        "tests": 12,
+        "status": "passed",
+        "log": "dist/tgyro-gui-1.24.78/test_gui_font_performance.log"
+      },
+      {
+        "suite": "test_gui_open_native",
+        "tests": 8,
+        "status": "passed",
+        "log": "dist/tgyro-gui-1.24.78/test_gui_open_native.log"
+      },
+      {
+        "suite": "test_gui_refresh_native",
+        "tests": 34,
+        "status": "passed",
+        "log": "dist/tgyro-gui-1.24.78/test_gui_refresh_native.log"
+      },
+      {
+        "suite": "test_gui_tab_pages",
+        "tests": 27,
+        "status": "passed",
+        "log": "dist/tgyro-gui-1.24.78/test_gui_tab_pages.log"
+      },
+      {
+        "suite": "test_tgyro_updater",
+        "tests": 1,
+        "status": "passed",
+        "log": "dist/tgyro-updater-1.24.78/test_tgyro_updater.log"
+      },
+      {
+        "suite": "test_tgyro_gui_native",
+        "tests": 1,
+        "status": "passed",
+        "log": "dist/tgyro-postbuild-1.24.78/test_tgyro_gui_native.log"
+      },
+      {
+        "suite": "test_build_project",
+        "tests": 7,
+        "status": "passed",
+        "log": "dist/tgyro-release-tests-1.24.78/test_build_project.log"
+      },
+      {
+        "suite": "test_regression_runner",
+        "tests": 12,
+        "status": "passed",
+        "log": "dist/tgyro-release-tests-1.24.78/test_regression_runner.log"
+      },
+      {
+        "suite": "test_tool_entrypoints",
+        "tests": 9,
+        "status": "passed",
+        "log": "dist/tgyro-release-tests-1.24.78/test_tool_entrypoints.log"
+      }
+    ],
+    "total_tests": 328
+  },
+  "linux": {
+    "suites": [
+      {
+        "suite": "test_maintenance_tools",
+        "tests": 14,
+        "status": "passed"
+      },
+      {
+        "suite": "test_tgyro_features",
+        "tests": 8,
+        "status": "passed"
+      },
+      {
+        "suite": "test_tgyro_gui_native",
+        "tests": 1,
+        "status": "passed"
+      },
+      {
+        "suite": "test_tgyro_updater",
+        "tests": 1,
+        "status": "passed"
+      }
+    ],
+    "total_tests": 24
+  },
+  "archive_read_only": [
+    {
+      "source": "dist\\tgyro-inspect-1.24.78\\TGYRO_GACODE\\OUTPUTS\\p0",
+      "iterations": 201,
+      "last": [
+        200,
+        0.0457572
+      ],
+      "minimum": [
+        200,
+        0.0457572
+      ],
+      "numbered_profile": true
+    },
+    {
+      "source": "dist\\tgyro-inspect-1.24.78\\TGYRO_GACODE\\RUN_DB\\scan\\OUTPUTS\\p0",
+      "iterations": 141,
+      "last": [
+        140,
+        0.0719108
+      ],
+      "minimum": [
+        85,
+        0.0241537
+      ],
+      "numbered_profile": true
+    }
+  ],
+  "notes": [
+    "Native GUI callbacks use local OMFIT source with reader/session adapters and the pinned font.",
+    "Windows sandbox blocks os.link; relevant manager/installer suites were rerun successfully with atomic writes allowed.",
+    "No solver submission or server OMFIT save/reopen acceptance; original user ZIPs were not modified.",
+    "Reference CGYRO_99948 code adapted: native global residual minimum, latest tie, numbered snapshot identity.",
+    "Existing unrelated Linux nested CGYRO tab issue from 1.24.77 was not retested as part of these targeted Linux suites."
+  ]
+}
