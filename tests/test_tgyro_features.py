@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from OMFITlib_tgyro_plot_selection import (native_residuals, plot_iteration, residual_history,
                                           saved_profile, profile_curve)
 from OMFITlib_tglf_presets import (PAPER_PRESETS, apply_tgyro_preset, TGYRO_REVISIONS,
-                                  tgyro_revision_choice, select_tgyro_revision, revised_tgyro_inputs)
+                                  TGYRO_MODEL_FIELDS, tgyro_revision_choice, select_tgyro_revision, revised_tgyro_inputs)
 from OMFITlib_tglf_workbench import SCENARIOS
 import test_tglf_legacy_ui as legacy
 
@@ -119,9 +119,64 @@ class TgyroFeatures(unittest.TestCase):
         apply_tgyro_preset(settings, card, tgyro, 'najlaoui_jet')
         card['WIDTH'] = 4
         apply_tgyro_preset(settings, card, tgyro, 'kim_jet')
-        self.assertEqual(card['WIDTH'], 4)
+        self.assertNotIn('WIDTH', card)
         self.assertNotIn('ALPHA_ZF', card)
         self.assertEqual(card['FILTER'], 2)
+        apply_tgyro_preset(settings, card, tgyro, 'input')
+        self.assertEqual(card['WIDTH'], 4)
+
+    def test_kim_has_only_table_5_model_switches_through_gui_and_staging(self):
+        expected = dict(GEOMETRY_FLAG=1, USE_BPER=True, USE_BPAR=False, SAT_RULE=2,
+                        KYGRID_MODEL=4, NMODES=6, NBASIS_MIN=2, NBASIS_MAX=6, NKY=19,
+                        ALPHA_MACH=0., ALPHA_E=1., ALPHA_QUENCH=0., FILTER=2.,
+                        USE_AVE_ION_GRID=True)
+        self.assertEqual(PAPER_PRESETS['kim_jet'][1], expected)
+        plasma = dict(NS=3, ZS_1=-1., ZS_2=1., ZS_3=8.4, AS_2=.91,
+                      TAUS_2=1.3, RLTS_1=2.4, BETAE=.03, XNUE=.02, ZEFF=1.6,
+                      DEBYE=.001, VEXB_SHEAR=.2, Q_LOC=1.4, SIGN_BT=-1, SIGN_IT=-1,
+                      RMIN_LOC=.5, SHAPE_COS0=.02)
+        extras = dict(XNU_MODEL=3, XNU_FACTOR=1., WIDTH_MIN=-.3, WIDTH=3.,
+                      WDIA_TRAPPED=1., USE_TRANSPORT_MODEL=True, USE_MHD_RULE=True,
+                      USE_BISECTION=True, UNITS='CGYRO', NXGRID=16, NN_MAX_ERROR=-1.,
+                      IFLUX=True, IBRANCH=-1, DEBYE_FACTOR=1., ALPHA_ZF=-1., ALPHA_P=1.,
+                      ADIABATIC_ELEC=False)
+        root = dict(INPUTS={'input.tglf': InputCard(**dict(plasma, **extras)),
+                            'input.tgyro': InputCard(TGYRO_TGLF_REVISION=0)}, SETTINGS={})
+        before = copy.deepcopy(root['INPUTS'])
+        working, tgyro = revised_tgyro_inputs(root['SETTINGS'], root['INPUTS']['input.tglf'],
+                                               root['INPUTS']['input.tgyro'], 'kim_jet')
+        self.assertEqual(root['INPUTS'], before)
+        root['INPUTS'] = {'input.tglf': working, 'input.tgyro': tgyro}
+        for unused in range(3):
+            ui, _ = legacy.LegacyBoundaries().run_gui('TGYRO/GUIS/TGLFinputGUI.py', root, SortedDict=dict)
+            self.assertEqual(dict(working), dict(plasma, **expected))
+            self.assertEqual(root['SETTINGS']['TGLF_REVISION_CHOICE'], 'kim_jet')
+            locations = [args[0] for kind, args, _ in ui.events if kind in ('Entry', 'ComboBox')]
+            for name in ('ALPHA_ZF', 'XNU_MODEL', 'WDIA_TRAPPED', 'UNITS'):
+                self.assertNotIn("root['INPUTS']['input.tglf'][%r]" % name, locations)
+        # The production staging code passes this same clean card to TGLF1;
+        # no subsequent model overlay is introduced before submission.
+        self.stage_input(root, working)
+        restored, _ = revised_tgyro_inputs(root['SETTINGS'], working, tgyro, 0)
+        self.assertEqual(dict(restored), dict(before['input.tglf']))
+
+    def test_paper_switches_are_independent_and_extra_models_display_custom(self):
+        settings = dict(PHYSICS=dict(Customized_TGLF_input=True))
+        original = dict(NS=6, AS_2=.8, Q_LOC=1.7, WIDTH=7, FILTER=.5, NXGRID=64)
+        card, tgyro = InputCard(**original), InputCard(TGYRO_TGLF_REVISION=0)
+        for selected in ('di_siena_iter', 'kim_jet', 'najlaoui_jet', 'kim_jet'):
+            select_tgyro_revision(settings, card, tgyro, selected)
+            expected = PAPER_PRESETS[selected][1]
+            self.assertEqual({k: card[k] for k in card if k in TGYRO_MODEL_FIELDS}, expected)
+            self.assertEqual(card['NS'], 6)
+            self.assertEqual(card['Q_LOC'], 1.7)
+            self.assertEqual(tgyro_revision_choice(settings, tgyro, card), selected)
+        card['ALPHA_ZF'] = -1.
+        self.assertEqual(tgyro_revision_choice(settings, tgyro, card), 0)
+        before = dict(card)
+        legacy.LegacyBoundaries().run_gui('TGYRO/GUIS/TGLFinputGUI.py',
+            dict(INPUTS={'input.tglf': card, 'input.tgyro': tgyro}, SETTINGS=settings), SortedDict=dict)
+        self.assertEqual(card['ALPHA_ZF'], before['ALPHA_ZF'])
 
     def test_submission_stages_the_preset_card_for_all_radii(self):
         import os
@@ -148,6 +203,27 @@ class TgyroFeatures(unittest.TestCase):
         self.assertEqual(staged['NS'], 6)
         self.assertIn('seq 2 3', ns['cp_script'])
         self.assertEqual(tgyro['TGYRO_TGLF_REVISION'], 0)
+
+    def stage_input(self, root, expected):
+        import os
+        import sys
+        # Only sort() is required by the original staging script.
+        class Card(InputCard):
+            def sort(self, **kwargs):
+                pass
+        staged_card = Card(**expected)
+        root['INPUTS']['input.tglf'] = staged_card
+        root['INPUTS']['input.tgyro']['TGYRO_PED_MODEL'] = 0
+        root['SETTINGS']['PHYSICS'].update(Turb_Model='TGLF', radial_distribution='user', n_rad=3)
+        root['SETTINGS']['REMOTE_SETUP'] = dict(workDir='/tmp/test-only')
+        ns = dict(root=root, input_gacode={'IONS': {1: ['D'], 2: ['Be']}}, SortedDict=dict, os=os)
+        ns['defaultVars'] = lambda **kw: ns.update(kw)
+        source = (BASE / 'SCRIPTS/runTGYRObase.py').read_text('utf-8').split('# if restarting upload')[0]
+        with patch.dict(sys.modules, {'OMFITlib_general': SimpleNamespace(setup_radii=lambda value: None)}):
+            exec(compile(source, 'TGYRO input staging', 'exec'), ns)
+        staged = next(obj for obj, name in ns['inputs'] if name == os.path.join('TGLF1', 'input.tglf'))
+        self.assertEqual(dict(staged), dict(expected))
+        self.assertIn('seq 2 3', ns['cp_script'])
 
     def test_paper_preset_survives_gui_reopen(self):
         root = dict(INPUTS={'input.tglf': {}, 'input.tgyro': {}}, SETTINGS={})

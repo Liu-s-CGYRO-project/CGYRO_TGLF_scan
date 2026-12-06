@@ -3,6 +3,7 @@
 from builtins import all, dict, list, set
 from collections import OrderedDict
 import copy
+from OMFITlib_tglf_parameters import FIELDS
 
 # Only switches listed in the table or supplied input cards are overrides.
 # In particular the four species in Kim's JET case describe its input plasma.
@@ -30,6 +31,14 @@ TGYRO_REVISIONS = OrderedDict([
 
 _TGYRO_PRESET_PROPERTY = 'tglf_paper_preset'
 
+# A TGYRO paper selection replaces model/numerical switches. Actual plasma,
+# species and equilibrium data remain on the working input. Parser defaults
+# are not written out as extra paper settings.
+_PLASMA_FIELDS = {'BETAE', 'XNUE', 'ZEFF', 'DEBYE', 'VEXB', 'VEXB_SHEAR'}
+TGYRO_MODEL_FIELDS = {name for name, (_, _, group) in FIELDS.items()
+                      if group not in ('species', 'geometry', 'sa') and name not in _PLASMA_FIELDS}
+TGYRO_MODEL_FIELDS.update({'GEOMETRY_FLAG', 'UNITS', 'NEW_EIKONAL', 'B_MODEL_SA', 'FT_MODEL_SA'})
+
 
 def _preset_state(settings, card):
     """A preset belongs to its input card, not to the last displayed run."""
@@ -53,7 +62,8 @@ def _store_preset_state(settings, card, state):
 
 
 def _matches(card, values):
-    return bool(values) and all(name in card and card[name] == value for name, value in values.items())
+    return (bool(values) and all(name in card and card[name] == value for name, value in values.items())
+            and all(name in values for name in card if name in TGYRO_MODEL_FIELDS))
 
 
 def tgyro_revision_choice(settings, tgyro, card=None):
@@ -93,7 +103,7 @@ def select_tgyro_revision(settings, card, tgyro, chosen):
 
 
 def apply_tgyro_preset(settings, card, tgyro, chosen):
-    """Explicit apply only. Release previous overrides; keep intervening edits."""
+    """Explicit paper switches only; keep the prior custom card for restoration."""
     values = {} if chosen == 'input' else PAPER_PRESETS[chosen][1]
     state = _preset_state(settings, card)
     previous = state.get('applied', {})
@@ -105,10 +115,18 @@ def apply_tgyro_preset(settings, card, tgyro, chosen):
                 card[name] = saved['value']
             else:
                 card.pop(name, None)
+    for name, value in state.get('removed', {}).items():
+        if name not in card:
+            card[name] = copy.deepcopy(value)
     original = {name: dict(present=name in card, value=copy.deepcopy(card.get(name, None)))
                 for name in values}
+    removed = {}
+    if values:
+        for name in list(card):
+            if name in TGYRO_MODEL_FIELDS and name not in values:
+                removed[name] = copy.deepcopy(card.pop(name))
     card.update(values)
-    state.update(dict(chosen=chosen, original=original, applied=copy.deepcopy(values)))
+    state.update(dict(chosen=chosen, original=original, removed=removed, applied=copy.deepcopy(values)))
     # Revision presets in TGYRO can override input.tglf at solver startup.
     # Use explicit local switches. Species and profile fields are untouched.
     if values:

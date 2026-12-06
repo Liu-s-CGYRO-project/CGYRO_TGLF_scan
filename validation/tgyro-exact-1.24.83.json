@@ -1,0 +1,103 @@
+{
+  "version": "1.24.83",
+  "date": "2026-12-06",
+  "baseline_commit": "9a633d344f15c1ec774ac063cd8c7d825fae1ca5",
+  "scope": "TGYRO paper-preset selection; standalone TGLF scan overlay semantics unchanged",
+  "before": {
+    "model_switches": {
+      "XNU_MODEL": 3,
+      "XNU_FACTOR": 1.0,
+      "WIDTH_MIN": -0.3,
+      "WIDTH": 3.0,
+      "WDIA_TRAPPED": 1.0,
+      "USE_TRANSPORT_MODEL": true,
+      "USE_MHD_RULE": true,
+      "USE_BISECTION": true,
+      "UNITS": "CGYRO",
+      "NXGRID": 16,
+      "NN_MAX_ERROR": -1.0,
+      "IFLUX": true,
+      "IBRANCH": -1,
+      "DEBYE_FACTOR": 1.0,
+      "ALPHA_ZF": -1.0,
+      "ALPHA_P": 1.0,
+      "ADIABATIC_ELEC": false,
+      "SAT_RULE": 2,
+      "NMODES": 6,
+      "NKY": 19,
+      "NBASIS_MIN": 2,
+      "NBASIS_MAX": 6,
+      "USE_BPER": true,
+      "USE_BPAR": false,
+      "USE_AVE_ION_GRID": true,
+      "ALPHA_MACH": 0.0,
+      "ALPHA_E": 1.0,
+      "ALPHA_QUENCH": 0.0,
+      "GEOMETRY_FLAG": 1,
+      "KYGRID_MODEL": 4,
+      "FILTER": 2.0
+    },
+    "actual_plasma_preserved": true
+  },
+  "after": {
+    "model_switches": {
+      "SAT_RULE": 2,
+      "NMODES": 6,
+      "NKY": 19,
+      "NBASIS_MIN": 2,
+      "NBASIS_MAX": 6,
+      "USE_BPER": true,
+      "USE_BPAR": false,
+      "USE_AVE_ION_GRID": true,
+      "ALPHA_MACH": 0.0,
+      "ALPHA_E": 1.0,
+      "ALPHA_QUENCH": 0.0,
+      "GEOMETRY_FLAG": 1,
+      "KYGRID_MODEL": 4,
+      "FILTER": 2.0
+    },
+    "actual_plasma_preserved": true
+  },
+  "windows": {
+    "suites": 4,
+    "tests": 75,
+    "failed_suites": 0,
+    "environment_failures": 0,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timeouts": 0
+  },
+  "linux": {
+    "suites": 4,
+    "tests": 75,
+    "failed_suites": 0,
+    "environment_failures": 0,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timeouts": 0
+  },
+  "updaters": {
+    "suites": 2,
+    "tests": 6,
+    "failed_suites": 0,
+    "environment_failures": 0,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timeouts": 0
+  },
+  "source_sha256_lf": {
+    "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_presets.py": "7d1286c29c6309d1fc29c80fdb9ab589ad02b5629890c0d57f536bf94b4f6380",
+    "CGYRO_TGLF_scan/TGLF_scan/TGYRO/GUIS/TGLFinputGUI.py": "a629deab11e75d7afbfefcd39f954e8ae5fba098c243c2bfeaccc76502e05e87",
+    "tests/test_tgyro_features.py": "8e39e4384f3285d9cb9a8313f55d89fdb77d56d728ab3e7fce77eb86c8fdcc75",
+    "tests/test_tgyro_gui_native.py": "b98616b5bcacb32162da708e2d453ff45cab9eff7ddd687f2f430f302ca16080"
+  },
+  "limits": [
+    "Paper matching and callbacks run under the pylab-populated OMFIT LIB namespace.",
+    "Native Tk controls use session adapters; staging executes the production submission prefix with file-card protocol fixtures.",
+    "No full server OMFIT session, solver job, historical project rewrite or numerical-physics equivalence test was performed.",
+    "Unlisted known model/numerical switches are omitted; the installed solver supplies its own defaults. Unknown extension keys and actual plasma/equilibrium data are preserved."
+  ]
+}

@@ -8,7 +8,7 @@ defaultVars parameters
 ----------------------
 :param kw1: kw1 can be passed to this script as <path to script>.run(kw1='hello')
 """
-from OMFITlib_tglf_presets import TGYRO_REVISIONS, tgyro_revision_choice, revised_tgyro_inputs
+from OMFITlib_tglf_presets import PAPER_PRESETS, TGYRO_REVISIONS, tgyro_revision_choice, revised_tgyro_inputs
 
 OMFITx.TitleGUI('TGLF')
 
@@ -55,7 +55,8 @@ OMFITx.CheckBox(
 )
 
 # Synchronize only the display/provenance, never the input's model switches.
-tgyro_revision_choice(settings_loc, inp_loc_tgyro, inp_loc_tree)
+paper_revision = tgyro_revision_choice(settings_loc, inp_loc_tgyro, inp_loc_tree)
+paper_fields = PAPER_PRESETS[paper_revision][1] if paper_revision in PAPER_PRESETS else None
 
 if settings_loc['PHYSICS']['Customized_TGLF_input']:
     OMFITx.Label(
@@ -118,7 +119,8 @@ if settings_loc['PHYSICS']['Customized_TGLF_input'] == False:
 else:
     # A saved custom variant may predate per-card preset metadata. Opening it
     # must preserve its explicit ALPHA_ZF, including SAT3 with ALPHA_ZF=-1.
-    inp_loc_tree.setdefault('ALPHA_ZF', 0 if inp_loc_tree['SAT_RULE'] == 0 else 1)
+    if paper_fields is None:
+        inp_loc_tree.setdefault('ALPHA_ZF', 0 if inp_loc_tree['SAT_RULE'] == 0 else 1)
 
     OMFITx.Separator('Customize your settings', foreground='black')
 
@@ -203,13 +205,14 @@ SAT3 - Isotope effect [Belli 2020] new saturation model and quasilinear weights 
 if inp_loc_tree['SAT_RULE'] != 0 and inp_loc_tree['ALPHA_QUENCH'] == 1.0:
     OMFITx.Label('The Waltz quench rule (ALPHA_QUENCH = 1) has only been\ncalibrated to GYRO for SAT_RULE=0!', foreground='red')
 
-OMFITx.Entry(
-    inp_loc + "['ALPHA_ZF']",
-    lbl="ALPHA_ZF",
-    default=1,
-    state='disabled',
-    help='Zonal flow, should be switched on (1) for SAT1 and SAT1.',
-)
+if paper_fields is None or 'ALPHA_ZF' in paper_fields:
+    OMFITx.Entry(
+        inp_loc + "['ALPHA_ZF']",
+        lbl="ALPHA_ZF",
+        default=1,
+        state='disabled',
+        help='Zonal flow, should be switched on (1) for SAT1 and SAT1.',
+    )
 
 OMFITx.ComboBox(
     inp_loc + "['KYGRID_MODEL']",
@@ -260,42 +263,42 @@ For the user defined ky spectrum (['KYGRID_MODEL'] == 0), the max number of NKY 
         updateGUI=True,
     )
 
-GYRO_units = []
-if inp_loc_tree['SAT_RULE'] == 0:
-    inp_loc_tree['UNITS'] = 'GYRO'
-    state_units = 'disabled'
-elif inp_loc_tree['SAT_RULE'] == 1:
-    GYRO_units = ['GYRO', 'CGYRO']
-    state_units = state
-elif inp_loc_tree['SAT_RULE'] == 2:
-    inp_loc_tree['UNITS'] = 'CGYRO'
-    state_units = 'disabled'
-elif inp_loc_tree['SAT_RULE'] == 3:
-    inp_loc_tree['UNITS'] = 'CGYRO'
-    state_units = 'disabled'
+if paper_fields is None or 'UNITS' in paper_fields:
+    GYRO_units = []
+    if inp_loc_tree['SAT_RULE'] == 0:
+        inp_loc_tree['UNITS'] = 'GYRO'
+        state_units = 'disabled'
+    elif inp_loc_tree['SAT_RULE'] == 1:
+        GYRO_units = ['GYRO', 'CGYRO']
+        state_units = state
+    elif inp_loc_tree['SAT_RULE'] == 2:
+        inp_loc_tree['UNITS'] = 'CGYRO'
+        state_units = 'disabled'
+    elif inp_loc_tree['SAT_RULE'] == 3:
+        inp_loc_tree['UNITS'] = 'CGYRO'
+        state_units = 'disabled'
 
-OMFITx.ComboBox(
-    inp_loc + "['UNITS']",
-    GYRO_units,
-    default='GYRO',
-    lbl="UNITS",
-    state=state_units,
-    updateGUI=True,
-    help='''TGLF calibration is for the quasilinear weights from GYRO or CGYRO.
-SAT0 - GYRO ;
-SAT1 - GYRO or CGYRO;
-SAT2 - CGYRO.
-SAT3 - CGYRO.''',
-)
+    OMFITx.ComboBox(
+        inp_loc + "['UNITS']",
+        GYRO_units,
+        default='GYRO',
+        lbl="UNITS",
+        state=state_units,
+        updateGUI=True,
+        help='''TGLF calibration is for the quasilinear weights from GYRO or CGYRO.
+    SAT0 - GYRO ;
+    SAT1 - GYRO or CGYRO;
+    SAT2 - CGYRO.
+    SAT3 - CGYRO.''',
+    )
 
-if (
-    settings_loc['PHYSICS']['Customized_TGLF_input']
-    and inp_loc_tree['SAT_RULE'] == 1
-    and inp_loc_tree['ALPHA_QUENCH'] == 0.0
-    and inp_loc_tree['UNITS'] != 'CGYRO'
-):
-    OMFITx.Label('For high-beta plasma it is best to change UNITS to CGYRO', foreground='black')
-
+    if (
+        settings_loc['PHYSICS']['Customized_TGLF_input']
+        and inp_loc_tree['SAT_RULE'] == 1
+        and inp_loc_tree['ALPHA_QUENCH'] == 0.0
+        and inp_loc_tree['UNITS'] != 'CGYRO'
+    ):
+        OMFITx.Label('For high-beta plasma it is best to change UNITS to CGYRO', foreground='black')
 
 def sat_rule_restr(val):
     if inp_loc_tree['SAT_RULE'] == 0 and (val not in [2, 4]):
@@ -343,26 +346,28 @@ elif inp_loc_tree['SAT_RULE'] == 2 and not settings_loc['PHYSICS']['Customized_T
     inp_loc_tree['KYGRID_MODEL'] = 4
     inp_loc_tree['USE_AVE_ION_GRID'] = True
 
-OMFITx.ComboBox(
-    inp_loc + "['XNU_MODEL']",
-    {'2': 2, '3': 3},
-    default=2,
-    lbl="XNU_MODEL",
-    state=state,
-    help='''Collision model.
-2 = default collision model,
-3 = improved collision model and isotope for SAT2''',
-)
+if paper_fields is None or 'XNU_MODEL' in paper_fields:
+    OMFITx.ComboBox(
+        inp_loc + "['XNU_MODEL']",
+        {'2': 2, '3': 3},
+        default=2,
+        lbl="XNU_MODEL",
+        state=state,
+        help='''Collision model.
+    2 = default collision model,
+    3 = improved collision model and isotope for SAT2''',
+    )
 
-OMFITx.ComboBox(
-    inp_loc + "['WDIA_TRAPPED']",
-    {'0.0': 0.0, '1.0': 1.0},
-    default=0,
-    lbl="WDIA_TRAPPED",
-    state='disabled',
-    help='''New model for the loss of bounce averaging due to the diamagnetic drift.
-0 = default, 1 = for SAT2''',
-)
+if paper_fields is None or 'WDIA_TRAPPED' in paper_fields:
+    OMFITx.ComboBox(
+        inp_loc + "['WDIA_TRAPPED']",
+        {'0.0': 0.0, '1.0': 1.0},
+        default=0,
+        lbl="WDIA_TRAPPED",
+        state='disabled',
+        help='''New model for the loss of bounce averaging due to the diamagnetic drift.
+    0 = default, 1 = for SAT2''',
+    )
 
 OMFITx.Entry(
     inp_loc + "['USE_AVE_ION_GRID']",

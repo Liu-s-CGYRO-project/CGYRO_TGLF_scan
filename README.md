@@ -1,10 +1,10 @@
-当前源码为工程 **1.24.82**、模板管理器 **1.10.40**。
+当前源码为工程 **1.24.83**、模板管理器 **1.10.40**。
 
-1.24.82 修复 TGYRO 开窗的 `KeyError: GEOMETRY_FLAG`：OMFIT 注入的 NumPy `all` 会误判生成器形式的预设匹配，现明确使用 Python 内置 `all`。回归在 pylab 注入的库命名空间中运行，覆盖缺字段、不同值、三套预设和原生控件操作。
+1.24.83 修复 TGYRO 文献预设夹带旧卡模型参数的问题。选择 **Kim (JET)** 后仅写表 5 的 14 项模型开关，清除旧卡中的 XNU_MODEL、WIDTH、WDIA_TRAPPED、ALPHA_ZF 等未列出的已知模型设置；物种、剖面与平衡数据保留。未列项由当前求解器使用自身默认值，不擅自补写为论文配置。窗口刷新不会再补回这些字段。
 
-TGYRO 保持原工程英文页面、原生下拉框和按钮。已有 `TGLF revision` 中可选择 **Kim (JET)**、**Di Siena (ITER)**、**Najlaoui (JET)**；Individual run / Compare runs 保留 **Plot minimum-Convergence iteration**。1.24.81 修复计算回收或切换 case 后，未关闭窗口的预设回调修改旧输入对象的问题：选择时解析当前输入、创建独立工作卡，预设状态随输入归档，下拉框按当前卡的实际参数显示；已有 SAT3 自定义卡保留显式 ALPHA_ZF / ALPHA_MACH。
+TGYRO 保持英文页面及原 `TGLF revision` 下拉框，三套文献预设与最小 Convergence 绘图仍在。切回原数值 revision 可恢复应用前的自定义模型设置。历史结果不改写；本次修正针对 TGYRO，独立 TGLF 扫描的覆盖逻辑保持。
 
-独立 `TGYRO_GACODE` 沿用管理器 **1.10.40** 的在线“更新当前工程”：拉取 **1.24.82** 后更新，完成后关闭并重开 TGYRO 窗口。更新不改写历史计算结果；曾以错误参数运行的案例需要按正确预设重新计算。配套 `omfit-tgyro-update-1.24.82.py` 仅供离线备用。
+沿用管理器 **1.10.40** 的在线“更新当前工程”，拉取 **1.24.83** 后更新，关闭并重开 TGYRO 窗口，**重新选择一次 Kim (JET)**。旧卡夹带额外模型参数时显示 Customize settings，不在开窗时自动清理。已有结果不会自动重算。配套 `omfit-tgyro-update-1.24.83.py` 仅供离线备用。
 
 单变量收敛扫描增加可独立勾选的高分辨率参考，默认 `N_ENERGY=24、N_XI=48`。原有基准和单变量取值保留；相同配置只计算一次，各方向绘图自动叠加匹配的参考曲线。[使用说明](CGYRO_TGLF_scan/DOCS/SCAN_VALUES.md)
 

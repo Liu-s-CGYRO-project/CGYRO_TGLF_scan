@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import test_gui_open_native as native
 import test_tglf_legacy_ui as legacy
-from OMFITlib_tglf_presets import PAPER_PRESETS, TGYRO_REVISIONS
+from OMFITlib_tglf_presets import PAPER_PRESETS, TGYRO_REVISIONS, TGYRO_MODEL_FIELDS
 
 
 SOURCE = native.SOURCE
@@ -75,6 +75,9 @@ class NativeTgyroPresetTest(unittest.TestCase):
             host.render(render, adapt=lambda api: api)
             for key, value in PAPER_PRESETS[chosen][1].items():
                 self.assertEqual(host.tree['INPUTS']['input.tglf'][key], value, (chosen, key))
+            current = host.tree['INPUTS']['input.tglf']
+            self.assertEqual({k: current[k] for k in current if k in TGYRO_MODEL_FIELDS},
+                             PAPER_PRESETS[chosen][1])
             self.assertEqual(controls[revision_path].get(), label)
             self.assertEqual(host.tree['INPUTS']['input.tgyro']['TGYRO_TGLF_REVISION'], 0)
         for name in ('ALPHA_QUENCH', 'SAT_RULE', 'KYGRID_MODEL', 'XNU_MODEL', 'WDIA_TRAPPED'):
