@@ -1,3 +1,9 @@
+## 1.24.82 — TGYRO pylab 命名空间兼容（2026-12-06）
+
+- 按本地 OMFIT `get_OMFITlib_module` 的语义，在 pylab 命名空间执行预设库；修复前稳定复现用户同一 `KeyError: GEOMETRY_FLAG`，修复后准确识别三套预设。逐一删除或修改各预设字段均判为自定义，原卡保持不变。
+- Windows 与 Linux Python 3.10 / Tk 各 3 套、65 项针对性回归通过，零失败、零跳过。原生 GUI 测试也采用该库加载命名空间，覆盖旧 Siena 卡开窗、三预设切换、窗口保留期间 INPUTS 替换、原生数值 revision 与英文控件。
+- 继续覆盖 case 基线隔离、独立输入文件、实际提交前暂存、TGLF 参数扫描及最小残差选择。原生 Tk 使用已有会话适配器，未声称在服务器完整 OMFIT 会话中验收，未提交求解任务。报告：`validation/tgyro-pylab-1.24.82.json`。
+
 ## 1.24.81 — TGYRO 当前输入与预设归属（2026-12-06）
 
 - 复现旧窗口保留输入引用：模拟回收替换 INPUTS 后点击 Najlaoui，旧代码仍向旧对象写入，而实际待提交卡保持 Siena 的 KYGRID_MODEL=4 / FILTER=-0.1；修复后待提交卡为 1 / -1.5，旧对象不变。

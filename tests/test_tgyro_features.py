@@ -245,6 +245,40 @@ class TgyroFeatures(unittest.TestCase):
         self.assertEqual(root['INPUTS']['input.tglf']['ALPHA_ZF'], -1.)
         self.assertEqual(root['INPUTS']['input.tglf']['ALPHA_MACH'], .25)
 
+    def test_preset_matching_in_omfit_pylab_namespace(self):
+        # OMFIT's library loader copies its pylab-populated script namespace
+        # before executing the LIB file. A normal Python import misses this.
+        namespace = {}
+        exec('from pylab import *', namespace)
+        path = BASE.parents[1] / 'LIB/OMFITlib_tglf_presets.py'
+        exec(compile(path.read_text(encoding='utf-8'), str(path), 'exec'), namespace)
+        choose = namespace['tgyro_revision_choice']
+        for name, (_, values) in PAPER_PRESETS.items():
+            with self.subTest(preset=name):
+                card = InputCard(**values)
+                original = dict(card)
+                settings = dict(PHYSICS=dict(Customized_TGLF_input=True))
+                self.assertEqual(choose(settings, {'TGYRO_TGLF_REVISION': 0}, card), name)
+                self.assertEqual(card, original)
+                self.assertEqual(card.OMFITproperties['tglf_paper_preset']['applied'], values)
+                # A missing or changed switch must not match, even when all
+                # the other switches agree. Opening a case never fills it in.
+                for key in values:
+                    for change in ('missing', 'different'):
+                        changed = InputCard(**values)
+                        if change == 'missing':
+                            del changed[key]
+                        else:
+                            changed[key] = '__different__'
+                        before = dict(changed)
+                        self.assertEqual(choose(settings, {'TGYRO_TGLF_REVISION': 0}, changed), 0,
+                                         (name, key, change))
+                        self.assertEqual(changed, before)
+                        self.assertEqual(changed.OMFITproperties, {})
+
+        settings = dict(PHYSICS=dict(Customized_TGLF_input=True))
+        self.assertEqual(choose(settings, {'TGYRO_TGLF_REVISION': 0}, InputCard()), 0)
+
     def test_preset_edit_duplicates_backing_files_before_modifying(self):
         import json
         class FileCard(InputCard):

@@ -646,6 +646,8 @@ TGYRO 结果选择由 `OMFITlib_tgyro_plot_selection` 统一处理。最低点�
 `tools/build_maintenance_commandbox.py --tgyro-only` 生成独立 TGYRO_GACODE 更新器。它验证内嵌代码包后使用配套模板引擎，仅映射指定 GUI/PLOTS 和依赖 LIB，不更新 OMFITlib_general，不读取或迁移计算数据，不修改其他独立 TGYRO 模块。单独安装器需作为发布附件校验；普通模板根仍是 CGYRO_TGLF_scan 和 OMFITtemplates。
 
 
+1.24.82 起，预设库及其原生 GUI 回归必须在 pylab 注入后的命名空间执行，模拟 OMFIT 的 `get_OMFITlib_module`。Python 普通 import 的测试不能替代此覆盖。对生成器使用 `all` / `any` / `sum` 时，必须显式导入对应 Python 内置函数；NumPy 同名函数可能错误判定生成器而跳过逐项校验。三预设需逐字段测试缺失和不符，禁止开窗时补写物理开关来掩盖匹配错误。
+
 ## 独立 TGYRO 在线更新（1.24.79 / 管理器 1.10.40）
 
 原在线“更新当前工程”的 LivePlan 为官方 cgyro-tglf >=1.24.79 且当前存在的顶层 TGYRO_GACODE 追加指定 GUI/PLOTS 和依赖 LIB 的代码操作。仅此内存更新入口及复用它的离线安装器支持；磁盘 ZIP 合成入口仍按模板声明的根工作。先升级并重开管理器再更新工程，不能把旧管理器完成的两根更新当成独立 TGYRO 已更新。

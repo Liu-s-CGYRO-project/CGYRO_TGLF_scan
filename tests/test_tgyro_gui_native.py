@@ -1,6 +1,8 @@
 """Exercise the original English TGYRO controls and revision dropdown."""
 from pathlib import Path
 import copy
+import sys
+from types import ModuleType
 import unittest
 from unittest.mock import patch
 
@@ -41,6 +43,16 @@ class NativeTgyroPresetTest(unittest.TestCase):
             return widget
 
         host.api.ComboBox = combo
+        # Match the native LIB loader, including pylab's shadowed builtins.
+        # Keep this module installed throughout callbacks and GUI rebuilds.
+        presets = ModuleType('OMFITlib_tglf_presets')
+        exec('from pylab import *', presets.__dict__)
+        preset_path = (Path(__file__).resolve().parents[1] /
+                       'CGYRO_TGLF_scan/LIB/OMFITlib_tglf_presets.py')
+        exec(compile(preset_path.read_text(encoding='utf-8'), str(preset_path), 'exec'), presets.__dict__)
+        loaded = patch.dict(sys.modules, {'OMFITlib_tglf_presets': presets})
+        loaded.start()
+        self.addCleanup(loaded.stop)
         def render(ui):
             ns = dict(root=host.tree, OMFITx=ui, SortedDict=dict, is_int=lambda value: isinstance(value, int))
             ns['defaultVars'] = lambda **kw: [ns.setdefault(key, value) for key, value in kw.items()]
@@ -48,6 +60,12 @@ class NativeTgyroPresetTest(unittest.TestCase):
         host.render(render, adapt=lambda api: api)
         revision_path = "root['SETTINGS']['TGLF_REVISION_CHOICE']"
         self.assertEqual(tuple(controls[revision_path]['values']), tuple(TGYRO_REVISIONS))
+        # Load a legacy Siena card with no Kim-only GEOMETRY_FLAG/provenance.
+        # 1.24.81 raised KeyError here under the actual OMFIT namespace.
+        host.tree['INPUTS']['input.tglf'] = dict(PAPER_PRESETS['di_siena_iter'][1])
+        host.render(render, adapt=lambda api: api)
+        self.assertEqual(controls[revision_path].get(), 'Di Siena (ITER)')
+        self.assertNotIn('GEOMETRY_FLAG', host.tree['INPUTS']['input.tglf'])
         for label, chosen in TGYRO_REVISIONS.items():
             if chosen not in PAPER_PRESETS:
                 continue

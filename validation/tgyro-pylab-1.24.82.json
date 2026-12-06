@@ -1,0 +1,42 @@
+{
+  "version": "1.24.82",
+  "date": "2026-12-06",
+  "before": {
+    "error": "KeyError",
+    "key": "'GEOMETRY_FLAG'"
+  },
+  "after": {
+    "kim_jet": "kim_jet",
+    "di_siena_iter": "di_siena_iter",
+    "najlaoui_jet": "najlaoui_jet"
+  },
+  "windows": {
+    "suites": 3,
+    "tests": 65,
+    "failed_suites": 0,
+    "environment_failures": 0,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timeouts": 0
+  },
+  "linux": {
+    "suites": 3,
+    "tests": 65,
+    "failed_suites": 0,
+    "environment_failures": 0,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timeouts": 0
+  },
+  "source_sha256": {
+    "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_presets.py": "45cf4dbd8d81b5449bd46640274966723d00d125de080a9c51de22386db3a875",
+    "tests/test_tgyro_features.py": "a7839d735a825da313c5d1422a4555ced6c8fb3e3d3c219cb3dc62a130074271",
+    "tests/test_tgyro_gui_native.py": "2c123c79dbeab08aaa894586c949e0dae68a6945948c91eb9d3756e90d7c38a7"
+  },
+  "limits": [
+    "LIB source is executed with pylab globals as in the local native OMFIT loader.",
+    "Native Tk tests use the existing session adapters; no full server OMFIT session or solver job was run."
+  ]
+}

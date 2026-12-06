@@ -1,7 +1,7 @@
 {
   "format": "omfit-code-project-v1",
-  "version": "1.24.81",
-  "parent_release": "1.24.80",
+  "version": "1.24.82",
+  "parent_release": "1.24.81",
   "source_project": "CGYRO_99949_compare_refactored.zip",
   "modules": [
     "CGYRO_TGLF_scan",
@@ -356,7 +356,7 @@
     "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_parameter_help.py": "362ea52ea50e33a480b7129659d2aac0879811349f60260d76cb48e932570757",
     "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_parameters.py": "415234b486dcd107e11ac4fe0626e1a23d35c625e917c92ce2087cd7dff2d44d",
     "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_preparation.py": "f674143d9bd07179ed09603c0e03240fd81356c4b18a915bab322e252d5134e5",
-    "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_presets.py": "ef1be74ab2f9223a5ba57c8df295edeff428499a6f20bd85070246aa34d22843",
+    "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_presets.py": "45cf4dbd8d81b5449bd46640274966723d00d125de080a9c51de22386db3a875",
     "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_records.py": "9295d218cef6f6cebbc50d0d1e186963b80bb0d1628c801bfe5cbb9656232c7c",
     "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_workbench.py": "fb72534def4d2761501ae0f1017b4c1d78d26974ff2bdadd3670dd26e3f7bbd7",
     "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_workbench_ui.py": "034ce3959cdd37a85e08f248fb33306ce18d468cf86dfd429ddb1e38abcfee6a",

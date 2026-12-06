@@ -1,5 +1,6 @@
 """Shared literature model switches for TGLF scans and TGYRO inputs."""
-from builtins import dict, list, set
+# OMFIT injects pylab.all, which does not consume a generator like builtins.all.
+from builtins import all, dict, list, set
 from collections import OrderedDict
 import copy
 
