@@ -1,6 +1,8 @@
-当前源码为工程 **1.24.80**、模板管理器 **1.10.40**。
+当前源码为工程 **1.24.81**、模板管理器 **1.10.40**。
 
-TGYRO 恢复原工程的英文页面、原生下拉框和按钮。只增加两项：在已有 `TGLF revision` 下拉框中选择 **Kim (JET)**、**Di Siena (ITER)**、**Najlaoui (JET)**，选中即应用；在 Individual run / Compare runs 中勾选 **Plot minimum-Convergence iteration**。独立 `TGYRO_GACODE` 沿用原在线“更新当前工程”：管理器 **1.10.40** 拉取 **1.24.80** 并预览更新，完成后重开 TGYRO 窗口。无需另行运行脚本；配套 `omfit-tgyro-update-1.24.80.py` 仅供离线备用。
+TGYRO 保持原工程英文页面、原生下拉框和按钮。已有 `TGLF revision` 中可选择 **Kim (JET)**、**Di Siena (ITER)**、**Najlaoui (JET)**；Individual run / Compare runs 保留 **Plot minimum-Convergence iteration**。1.24.81 修复计算回收或切换 case 后，未关闭窗口的预设回调修改旧输入对象的问题：选择时解析当前输入、创建独立工作卡，预设状态随输入归档，下拉框按当前卡的实际参数显示；已有 SAT3 自定义卡保留显式 ALPHA_ZF / ALPHA_MACH。
+
+独立 `TGYRO_GACODE` 沿用管理器 **1.10.40** 的在线“更新当前工程”：拉取 **1.24.81** 后更新，完成后关闭并重开 TGYRO 窗口。更新不改写历史计算结果；曾以错误参数运行的案例需要按正确预设重新计算。配套 `omfit-tgyro-update-1.24.81.py` 仅供离线备用。
 
 单变量收敛扫描增加可独立勾选的高分辨率参考，默认 `N_ENERGY=24、N_XI=48`。原有基准和单变量取值保留；相同配置只计算一次，各方向绘图自动叠加匹配的参考曲线。[使用说明](CGYRO_TGLF_scan/DOCS/SCAN_VALUES.md)
 

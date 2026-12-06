@@ -1,0 +1,59 @@
+{
+  "version": "1.24.81",
+  "date": "2026-12-06",
+  "scope": "TGYRO revision callbacks, per-input preset provenance and independent working input files; English GUI retained.",
+  "reproduction": {
+    "before": {
+      "current_filter": -0.1,
+      "current_kygrid_model": 4,
+      "old_input_unchanged": false
+    },
+    "after": {
+      "current_filter": -1.5,
+      "current_kygrid_model": 1,
+      "old_input_unchanged": true
+    },
+    "scenario": "An open TGYRO window survives collection replacing INPUTS; choose Najlaoui after Siena."
+  },
+  "windows": {
+    "suites": 8,
+    "tests": 93,
+    "failed_suites": 0,
+    "environment_failures": 0,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timeouts": 0
+  },
+  "linux": {
+    "suites": 4,
+    "tests": 72,
+    "failed_suites": 0,
+    "environment_failures": 0,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timeouts": 0
+  },
+  "source_sha256": {
+    "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_presets.py": "ef1be74ab2f9223a5ba57c8df295edeff428499a6f20bd85070246aa34d22843",
+    "CGYRO_TGLF_scan/TGLF_scan/TGYRO/GUIS/TGLFinputGUI.py": "603c1c705bb61d52cd1018928fc1300ebec6493c3993f6cf967f8d444953ecc8",
+    "tests/test_tgyro_features.py": "0a2c120d793179ca6cae7f2f8673d19d8fe6ca64b2a9b5bb8a39159024b4c972",
+    "tests/test_tgyro_gui_native.py": "13f7a82743a85d345c9f3dfef01e89fab55dbdf713797a5a5ceb460ca7af98b1"
+  },
+  "limits": [
+    "Native Tk tests use explicit session adapters.",
+    "Backing-file tests use an input object protocol fixture; native duplicate() API checked in the local OMFIT source.",
+    "No cluster job, server binary change, uploaded-project modification, or full OMFIT project save/reopen was performed."
+  ],
+  "explicit_get_default_followup": {
+    "suites": 1,
+    "tests": 15,
+    "failed_suites": 0,
+    "environment_failures": 0,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timeouts": 0
+  }
+}

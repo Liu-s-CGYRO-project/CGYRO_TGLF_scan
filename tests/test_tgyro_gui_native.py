@@ -1,5 +1,6 @@
 """Exercise the original English TGYRO controls and revision dropdown."""
 from pathlib import Path
+import copy
 import unittest
 from unittest.mock import patch
 
@@ -60,6 +61,20 @@ class NativeTgyroPresetTest(unittest.TestCase):
             self.assertEqual(host.tree['INPUTS']['input.tgyro']['TGYRO_TGLF_REVISION'], 0)
         for name in ('ALPHA_QUENCH', 'SAT_RULE', 'KYGRID_MODEL', 'XNU_MODEL', 'WDIA_TRAPPED'):
             self.assertIn("root['INPUTS']['input.tglf'][%r]" % name, controls)
+        # The same open widget must target cards replaced by load_remote or
+        # reloadTGYRO. A manual re-render here would conceal the stale callback.
+        previous = host.tree['INPUTS']
+        previous_values = copy.deepcopy(previous)
+        host.tree['INPUTS'] = copy.deepcopy(previous)
+        host.tree['INPUTS']['input.tglf'].update(PAPER_PRESETS['di_siena_iter'][1])
+        loaded = host.tree['INPUTS']['input.tglf']
+        controls[revision_path].set('Najlaoui (JET)')
+        host.invoke(lambda: controls[revision_path].event_generate('<<ComboboxSelected>>'))
+        host.drain(120)
+        self.assertEqual(previous, previous_values)
+        self.assertEqual(loaded['FILTER'], -.1)
+        self.assertEqual(host.tree['INPUTS']['input.tglf']['FILTER'], -1.5)
+        self.assertEqual(host.tree['INPUTS']['input.tglf']['KYGRID_MODEL'], 1)
         # A native numeric revision is still selected with the same control.
         controls[revision_path].set('2 - Quench rule (2009)')
         host.invoke(lambda: controls[revision_path].event_generate('<<ComboboxSelected>>'))

@@ -639,7 +639,9 @@ CGYRO 的远程执行使用 `cgyro_run_state.native_remote_execute(ui, ...)`，�
 
 TGYRO 结果选择由 `OMFITlib_tgyro_plot_selection` 统一处理。最低点读取 `out.tgyro.residual` 的 ITERATION 标量，不混用 OMFIT 派生 convergence；相同最低值取最后一次。编号剖面按文件名匹配，不能按 collection 位置猜迭代。对比中的每个运行独立选择，图例显示迭代号；结果对象只读。
 
-`OMFITlib_tglf_presets.PAPER_PRESETS` 是 TGLF 扫描及 TGYRO 的三套文献开关单一来源。自 1.24.80 起，TGYRO 只在原生英文 TGLF revision 下拉框添加三个文献选项。选择回调写 INPUTS/input.tglf，并将真实 revision 设为 0；预设标识仅存 SETTINGS，不传给求解器。切回原生版本释放上一预设的覆盖并保留后续显式编辑。打开/刷新不得重新应用预设，也不得覆盖预设的 ALPHA_ZF=-1。不得再加入独立预设栏、应用按钮或中文标签；原有参数 ComboBox 必须保留。
+`OMFITlib_tglf_presets.PAPER_PRESETS` 是 TGLF 扫描及 TGYRO 的三套文献开关单一来源。自 1.24.80 起，TGYRO 只在原生英文 TGLF revision 下拉框添加三个文献选项。选择回调写 INPUTS/input.tglf，并将真实 revision 设为 0；预设状态保存在输入对象属性，SETTINGS 只作界面镜像，不传给求解器。切回原生版本释放上一预设的覆盖并保留后续显式编辑。打开/刷新不得重新应用预设，也不得覆盖预设的 ALPHA_ZF=-1。不得再加入独立预设栏、应用按钮或中文标签；原有参数 ComboBox 必须保留。
+
+1.24.81 起，预设选择回调必须在点击时重新解析 input/settings 路径：load_remote 与 reloadTGYRO 会替换 INPUTS，旧窗口不能继续使用构造时保存的对象引用。`revised_tgyro_inputs` 使用 OMFIT 的 duplicate() 创建独立工作文件，再提交当前树引用；不能只依赖保留原文件名的 deepcopy。预设状态及恢复基线属于当前卡的 `OMFITproperties['tglf_paper_preset']`，SETTINGS 只作界面镜像，不得跨 case 使用其原值。旧卡没有属性时按实际开关识别，并以该卡当前值作为未知历史的恢复边界。手动修改后的卡显示数值 revision=0；已有 ALPHA_ZF / ALPHA_MACH 在自定义模式开窗时保留。回归必须覆盖不重建窗口的 INPUTS 替换、原生 ComboBox 事件、旧输入与 backing file 不变、不同 case 的基线隔离，以及无元数据的 SAT3 卡。
 
 `tools/build_maintenance_commandbox.py --tgyro-only` 生成独立 TGYRO_GACODE 更新器。它验证内嵌代码包后使用配套模板引擎，仅映射指定 GUI/PLOTS 和依赖 LIB，不更新 OMFITlib_general，不读取或迁移计算数据，不修改其他独立 TGYRO 模块。单独安装器需作为发布附件校验；普通模板根仍是 CGYRO_TGLF_scan 和 OMFITtemplates。
 

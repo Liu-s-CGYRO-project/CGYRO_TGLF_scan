@@ -1,7 +1,7 @@
 {
   "format": "omfit-code-project-v1",
-  "version": "1.24.80",
-  "parent_release": "1.24.79",
+  "version": "1.24.81",
+  "parent_release": "1.24.80",
   "source_project": "CGYRO_99949_compare_refactored.zip",
   "modules": [
     "CGYRO_TGLF_scan",
@@ -356,7 +356,7 @@
     "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_parameter_help.py": "362ea52ea50e33a480b7129659d2aac0879811349f60260d76cb48e932570757",
     "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_parameters.py": "415234b486dcd107e11ac4fe0626e1a23d35c625e917c92ce2087cd7dff2d44d",
     "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_preparation.py": "f674143d9bd07179ed09603c0e03240fd81356c4b18a915bab322e252d5134e5",
-    "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_presets.py": "62ae7423d4d184afeffac0c9ab398bb3cfbbb45d5843977cca2347caac2126c9",
+    "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_presets.py": "ef1be74ab2f9223a5ba57c8df295edeff428499a6f20bd85070246aa34d22843",
     "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_records.py": "9295d218cef6f6cebbc50d0d1e186963b80bb0d1628c801bfe5cbb9656232c7c",
     "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_workbench.py": "fb72534def4d2761501ae0f1017b4c1d78d26974ff2bdadd3670dd26e3f7bbd7",
     "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_workbench_ui.py": "034ce3959cdd37a85e08f248fb33306ce18d468cf86dfd429ddb1e38abcfee6a",
@@ -463,7 +463,7 @@
     "CGYRO_TGLF_scan/TGLF_scan/TGYRO/GUIS/D_and_v_gui.py": "b9a2de1ed1e8068125035cc73bb4d0f631a0f2deeb75161c53a90b30c45e9ceb",
     "CGYRO_TGLF_scan/TGLF_scan/TGYRO/GUIS/Plotgui.py": "1dab4bb61828712710a6fd86200368995a71b5d867d2c7608b06393ba2cdba03",
     "CGYRO_TGLF_scan/TGLF_scan/TGYRO/GUIS/Rungui.py": "e8506a8e5ed66aa7dd6760b6c7b897417b2cca8ec00a1256487d9f541d2e57c4",
-    "CGYRO_TGLF_scan/TGLF_scan/TGYRO/GUIS/TGLFinputGUI.py": "cfbd8c380a080a50de563c58f054182b981410eba74e4f033bf6f8aebf15e03a",
+    "CGYRO_TGLF_scan/TGLF_scan/TGYRO/GUIS/TGLFinputGUI.py": "603c1c705bb61d52cd1018928fc1300ebec6493c3993f6cf967f8d444953ecc8",
     "CGYRO_TGLF_scan/TGLF_scan/TGYRO/GUIS/TGYRO_load_existing_gui.py": "4f785a5cfa2900e27ff039b53a042e2ae93168a1a43f0becf4e6815344ac1f64",
     "CGYRO_TGLF_scan/TGLF_scan/TGYRO/GUIS/TGYROgui.py": "d40c094c8336926535b1a6296039abd3252a4c02e01c89d3671b2de39895a4ee",
     "CGYRO_TGLF_scan/TGLF_scan/TGYRO/LIB/OMFITlib_general.py": "07369172cec105983eaa9c186238f75ccccadf3f214032c491d493af8f35f441",

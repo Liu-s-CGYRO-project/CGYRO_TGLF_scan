@@ -8,7 +8,7 @@ defaultVars parameters
 ----------------------
 :param kw1: kw1 can be passed to this script as <path to script>.run(kw1='hello')
 """
-from OMFITlib_tglf_presets import TGYRO_REVISIONS, tgyro_revision_choice, select_tgyro_revision
+from OMFITlib_tglf_presets import TGYRO_REVISIONS, tgyro_revision_choice, revised_tgyro_inputs
 
 OMFITx.TitleGUI('TGLF')
 
@@ -28,10 +28,20 @@ OMFITx.Tab('TGLF')
 # TGLF model
 
 
-def customize_tglf(location=None):
-    if not settings_loc['PHYSICS']['Customized_TGLF_input']:
-        select_tgyro_revision(settings_loc, inp_loc_tree, inp_loc_tgyro, 0)
-        settings_loc['PHYSICS']['Customized_TGLF_input'] = False
+def commit_revision(chosen, input_path=inp_loc, tgyro_path=inp_loc_tgyro_str, settings_path=settings_loc_str):
+    # Collection and loading a run replace INPUTS while this window can remain
+    # open. Resolve the current cards at click time, not at GUI construction.
+    working_card, working_tgyro = revised_tgyro_inputs(
+        eval(settings_path), eval(input_path), eval(tgyro_path), chosen)
+    exec(input_path + ' = working_card')
+    exec(tgyro_path + ' = working_tgyro')
+
+
+def customize_tglf(location=None, commit=commit_revision, settings_path=settings_loc_str):
+    current_settings = eval(settings_path)
+    if not current_settings['PHYSICS']['Customized_TGLF_input']:
+        commit(0)
+        current_settings['PHYSICS']['Customized_TGLF_input'] = False
 
 
 OMFITx.CheckBox(
@@ -43,6 +53,9 @@ OMFITx.CheckBox(
     help=''' The optimal default settings are summarized in TGLF scenarious.
             It is not recommended to deviate from the default settings without consulting Gary Staebler''',
 )
+
+# Synchronize only the display/provenance, never the input's model switches.
+tgyro_revision_choice(settings_loc, inp_loc_tgyro, inp_loc_tree)
 
 if settings_loc['PHYSICS']['Customized_TGLF_input']:
     OMFITx.Label(
@@ -103,22 +116,18 @@ if settings_loc['PHYSICS']['Customized_TGLF_input'] == False:
     OMFITx.Separator('These settings are predefined by TGLF scenario', foreground='black')
 
 else:
-    if settings_loc.get('TGLF_PAPER_PRESET', {}).get('applied', {}):
-        pass  # Keep the literature preset's ALPHA_ZF, including -1.
-    elif inp_loc_tree['SAT_RULE'] == 0:
-        inp_loc_tree['ALPHA_ZF'] = 0
-    else:
-        inp_loc_tree['ALPHA_ZF'] = 1
+    # A saved custom variant may predate per-card preset metadata. Opening it
+    # must preserve its explicit ALPHA_ZF, including SAT3 with ALPHA_ZF=-1.
+    inp_loc_tree.setdefault('ALPHA_ZF', 0 if inp_loc_tree['SAT_RULE'] == 0 else 1)
 
     OMFITx.Separator('Customize your settings', foreground='black')
 
 # The UI choice can name a paper; input.tgyro always retains a solver revision.
-settings_loc['TGLF_REVISION_CHOICE'] = tgyro_revision_choice(settings_loc, inp_loc_tgyro)
+settings_loc['TGLF_REVISION_CHOICE'] = tgyro_revision_choice(settings_loc, inp_loc_tgyro, inp_loc_tree)
 
 
-def select_revision(location=None):
-    select_tgyro_revision(settings_loc, inp_loc_tree, inp_loc_tgyro,
-                          settings_loc['TGLF_REVISION_CHOICE'])
+def select_revision(location=None, commit=commit_revision, settings_path=settings_loc_str):
+    commit(eval(settings_path)['TGLF_REVISION_CHOICE'])
 
 
 OMFITx.ComboBox(
@@ -393,5 +402,7 @@ if inp_loc_tgyro['TGYRO_TGLF_REVISION'] == 4:
         state='disabled',
         help='''Multiplies parallel velocity for all species.''',
     )
+elif inp_loc_tgyro['TGYRO_TGLF_REVISION'] == 0:
+    inp_loc_tree.setdefault('ALPHA_MACH', 0.0)
 elif not settings_loc.get('TGLF_PAPER_PRESET', {}).get('applied', {}):
     inp_loc_tree['ALPHA_MACH'] = 0.0

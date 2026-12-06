@@ -27,16 +27,53 @@ TGYRO_REVISIONS = OrderedDict([
 ])
 
 
-def tgyro_revision_choice(settings, tgyro):
-    """Display a saved preset without reapplying it when a window opens."""
-    revision = tgyro.get('TGYRO_TGLF_REVISION', 3)
+_TGYRO_PRESET_PROPERTY = 'tglf_paper_preset'
+
+
+def _preset_state(settings, card):
+    """A preset belongs to its input card, not to the last displayed run."""
+    properties = getattr(card, 'OMFITproperties', None)
+    if properties is not None:
+        return copy.deepcopy(properties.get(_TGYRO_PRESET_PROPERTY, {}))
+    # Plain mappings are also supported by callers outside the OMFIT tree.
     state = settings.get('TGLF_PAPER_PRESET', {})
+    return copy.deepcopy(state) if state.get('_card_id', None) == id(card) else {}
+
+
+def _store_preset_state(settings, card, state):
+    state = copy.deepcopy(state)
+    state.pop('_card_id', None)
+    properties = getattr(card, 'OMFITproperties', None)
+    if properties is not None:
+        properties[_TGYRO_PRESET_PROPERTY] = state
+    else:
+        state['_card_id'] = id(card)
+    settings['TGLF_PAPER_PRESET'] = copy.deepcopy(state)
+
+
+def _matches(card, values):
+    return bool(values) and all(name in card and card[name] == value for name, value in values.items())
+
+
+def tgyro_revision_choice(settings, tgyro, card=None):
+    """Describe the current input; never apply switches while opening a GUI."""
+    revision = tgyro.get('TGYRO_TGLF_REVISION', 3)
+    state = settings.get('TGLF_PAPER_PRESET', {}) if card is None else _preset_state(settings, card)
+    if card is not None:
+        settings['TGLF_PAPER_PRESET'] = copy.deepcopy(state)
     if revision == 0 and settings.get('PHYSICS', {}).get('Customized_TGLF_input', False):
-        # The former two-step GUI could save a pending, unapplied "chosen".
-        # Identify the applied switches, without changing the current card.
         applied = state.get('applied', {})
         for name, (label, values) in PAPER_PRESETS.items():
-            if applied == values:
+            if (applied == values if card is None else _matches(card, values)):
+                if card is not None and not state:
+                    # Legacy cases did not store per-card provenance. Recognize
+                    # their actual switches, without borrowing another case's
+                    # pre-preset values from the global SETTINGS dictionary.
+                    state = dict(chosen=name, applied=copy.deepcopy(values),
+                                 original={key: dict(present=True, value=copy.deepcopy(card[key]))
+                                           for key in values},
+                                 revision=dict(present=True, value=revision))
+                    _store_preset_state(settings, card, state)
                 return name
     return revision
 
@@ -46,7 +83,7 @@ def select_tgyro_revision(settings, card, tgyro, chosen):
     if chosen in PAPER_PRESETS:
         apply_tgyro_preset(settings, card, tgyro, chosen)
     elif chosen in (0, 2, 3, 4):
-        if settings.get('TGLF_PAPER_PRESET', {}).get('applied', {}):
+        if _preset_state(settings, card).get('applied', {}):
             apply_tgyro_preset(settings, card, tgyro, 'input')
         tgyro['TGYRO_TGLF_REVISION'] = chosen
     else:
@@ -57,12 +94,12 @@ def select_tgyro_revision(settings, card, tgyro, chosen):
 def apply_tgyro_preset(settings, card, tgyro, chosen):
     """Explicit apply only. Release previous overrides; keep intervening edits."""
     values = {} if chosen == 'input' else PAPER_PRESETS[chosen][1]
-    state = settings.setdefault('TGLF_PAPER_PRESET', {})
+    state = _preset_state(settings, card)
     previous = state.get('applied', {})
     original = state.get('original', {})
     for name, value in previous.items():
         if name in card and card[name] == value:
-            saved = original[name]
+            saved = original.get(name, dict(present=True, value=copy.deepcopy(card[name])))
             if saved['present']:
                 card[name] = saved['value']
             else:
@@ -84,4 +121,30 @@ def apply_tgyro_preset(settings, card, tgyro, chosen):
                 tgyro['TGYRO_TGLF_REVISION'] = saved['value']
             else:
                 tgyro.pop('TGYRO_TGLF_REVISION', None)
+    _store_preset_state(settings, card, state)
     settings.setdefault('PHYSICS', {})['Customized_TGLF_input'] = True
+
+
+def revised_tgyro_inputs(settings, card, tgyro, chosen):
+    """Edit independent working cards; archived file objects stay untouched."""
+    if chosen not in PAPER_PRESETS and chosen not in (0, 2, 3, 4):
+        raise ValueError('Unknown TGLF revision: ' + str(chosen))
+    state = _preset_state(settings, card)
+
+    def duplicate(value):
+        # OMFIT deepcopy can retain the same backing filename. duplicate()
+        # writes an independent file and preserves the object's input format.
+        method = getattr(value, 'duplicate', None)
+        result = method() if callable(method) else copy.deepcopy(value)
+        if getattr(result, 'OMFITproperties', None) is not None:
+            result.OMFITproperties = copy.deepcopy(result.OMFITproperties)
+        return result
+
+    working_card, working_tgyro = duplicate(card), duplicate(tgyro)
+    pending = dict(PHYSICS=dict(Customized_TGLF_input=True))
+    _store_preset_state(pending, working_card, state)
+    select_tgyro_revision(pending, working_card, working_tgyro, chosen)
+    settings['TGLF_PAPER_PRESET'] = copy.deepcopy(pending['TGLF_PAPER_PRESET'])
+    settings['TGLF_REVISION_CHOICE'] = chosen
+    settings.setdefault('PHYSICS', {})['Customized_TGLF_input'] = True
+    return working_card, working_tgyro

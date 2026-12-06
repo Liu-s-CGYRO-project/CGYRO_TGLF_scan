@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from OMFITlib_tgyro_plot_selection import (native_residuals, plot_iteration, residual_history,
                                           saved_profile, profile_curve)
 from OMFITlib_tglf_presets import (PAPER_PRESETS, apply_tgyro_preset, TGYRO_REVISIONS,
-                                  tgyro_revision_choice, select_tgyro_revision)
+                                  tgyro_revision_choice, select_tgyro_revision, revised_tgyro_inputs)
 from OMFITlib_tglf_workbench import SCENARIOS
 import test_tglf_legacy_ui as legacy
 
@@ -20,6 +20,13 @@ BASE = Path(__file__).resolve().parents[1] / 'CGYRO_TGLF_scan/TGLF_scan/TGYRO'
 
 class Output(dict):
     pass
+
+
+class InputCard(dict):
+    """OMFIT input properties travel with a saved/copied card, not SETTINGS."""
+    def __init__(self, **values):
+        super().__init__(values)
+        self.OMFITproperties = {}
 
 
 class TgyroFeatures(unittest.TestCase):
@@ -171,6 +178,105 @@ class TgyroFeatures(unittest.TestCase):
         with self.assertRaises(ValueError):
             select_tgyro_revision(settings, card, tgyro, 'invalid')
         self.assertEqual((settings, card, tgyro), before)
+
+    def test_open_window_callback_edits_current_inputs_after_collection(self):
+        root = dict(INPUTS={'input.tglf': InputCard(SAT_RULE=2),
+                            'input.tgyro': InputCard(TGYRO_TGLF_REVISION=0)},
+                    SETTINGS={'PHYSICS': {'Customized_TGLF_input': True}})
+        _, namespace = legacy.LegacyBoundaries().run_gui('TGYRO/GUIS/TGLFinputGUI.py', root, SortedDict=dict)
+        old_inputs = root['INPUTS']
+        before = copy.deepcopy(old_inputs)
+        # A completed job replaces INPUTS without destroying the open window.
+        root['INPUTS'] = {'input.tglf': InputCard(**PAPER_PRESETS['di_siena_iter'][1]),
+                          'input.tgyro': InputCard(TGYRO_TGLF_REVISION=0)}
+        collected = root['INPUTS']['input.tglf']
+        root['SETTINGS']['TGLF_REVISION_CHOICE'] = 'najlaoui_jet'
+        namespace['select_revision']()
+        self.assertEqual(old_inputs, before)
+        self.assertEqual(collected['FILTER'], -.1)
+        self.assertIsNot(root['INPUTS']['input.tglf'], collected)
+        self.assertEqual(root['INPUTS']['input.tglf']['FILTER'], -1.5)
+        self.assertEqual(root['INPUTS']['input.tglf']['KYGRID_MODEL'], 1)
+        # Disabling Customize uses the same current-input boundary.
+        root['SETTINGS']['PHYSICS']['Customized_TGLF_input'] = False
+        namespace['customize_tglf']()
+        self.assertEqual(root['INPUTS']['input.tglf']['FILTER'], -.1)
+        self.assertFalse(root['SETTINGS']['PHYSICS']['Customized_TGLF_input'])
+        self.assertEqual(old_inputs, before)
+
+    def test_case_switch_does_not_borrow_preset_or_restore_values(self):
+        settings = {}
+        first, first_tgyro = InputCard(WIDTH=2, FILTER=.5), InputCard(TGYRO_TGLF_REVISION=3)
+        select_tgyro_revision(settings, first, first_tgyro, 'najlaoui_jet')
+        saved = copy.deepcopy(first)
+        second, second_tgyro = InputCard(SAT_RULE=3, WIDTH=7, FILTER=9), InputCard(TGYRO_TGLF_REVISION=0)
+        self.assertEqual(tgyro_revision_choice(settings, second_tgyro, second), 0)
+        self.assertFalse(settings['TGLF_PAPER_PRESET'])
+        select_tgyro_revision(settings, second, second_tgyro, 'kim_jet')
+        select_tgyro_revision(settings, second, second_tgyro, 0)
+        self.assertEqual(second, dict(SAT_RULE=3, WIDTH=7, FILTER=9))
+        # Loading the first case restores its own provenance, even if SETTINGS
+        # last described a different case. Its saved baseline remains private.
+        first = copy.deepcopy(saved)
+        self.assertEqual(tgyro_revision_choice(settings, first_tgyro, first), 'najlaoui_jet')
+        select_tgyro_revision(settings, first, first_tgyro, 0)
+        self.assertEqual(first, dict(WIDTH=2, FILTER=.5))
+        self.assertEqual(saved['FILTER'], -1.5)
+
+    def test_legacy_case_display_uses_card_and_preserves_custom_sat3(self):
+        settings, unrelated, tgyro = {}, InputCard(), InputCard(TGYRO_TGLF_REVISION=0)
+        select_tgyro_revision(settings, unrelated, tgyro, 'najlaoui_jet')
+        card = InputCard(**PAPER_PRESETS['di_siena_iter'][1])
+        root = dict(INPUTS={'input.tglf': card, 'input.tgyro': tgyro}, SETTINGS=settings)
+        before = dict(card)
+        legacy.LegacyBoundaries().run_gui('TGYRO/GUIS/TGLFinputGUI.py', root, SortedDict=dict)
+        self.assertEqual(settings['TGLF_REVISION_CHOICE'], 'di_siena_iter')
+        self.assertEqual({key: card[key] for key in before}, before)
+        card['SAT_RULE'] = 3
+        legacy.LegacyBoundaries().run_gui('TGYRO/GUIS/TGLFinputGUI.py', root, SortedDict=dict)
+        self.assertEqual(settings['TGLF_REVISION_CHOICE'], 0)
+        self.assertEqual(card['SAT_RULE'], 3)
+        self.assertEqual(card['ALPHA_ZF'], -1.)
+        # The uploaded archive also contains SAT3 variants without provenance.
+        root['INPUTS']['input.tglf'] = InputCard(**dict(card))
+        root['INPUTS']['input.tglf']['ALPHA_MACH'] = .25
+        legacy.LegacyBoundaries().run_gui('TGYRO/GUIS/TGLFinputGUI.py', root, SortedDict=dict)
+        self.assertEqual(settings['TGLF_REVISION_CHOICE'], 0)
+        self.assertEqual(root['INPUTS']['input.tglf']['ALPHA_ZF'], -1.)
+        self.assertEqual(root['INPUTS']['input.tglf']['ALPHA_MACH'], .25)
+
+    def test_preset_edit_duplicates_backing_files_before_modifying(self):
+        import json
+        class FileCard(InputCard):
+            counter = 0
+            def __init__(self, path, **values):
+                super().__init__(**values)
+                self.filename = str(path)
+            def save(self):
+                Path(self.filename).write_text(json.dumps(self), encoding='utf-8')
+            def duplicate(self):
+                FileCard.counter += 1
+                value = FileCard(Path(self.filename).with_name(str(FileCard.counter) + '.input'), **self)
+                value.OMFITproperties = self.OMFITproperties.copy()
+                value.save()
+                return value
+        card = FileCard(Path(self.temp.name) / 'input.tglf', WIDTH=2., FILTER=2.)
+        tgyro = FileCard(Path(self.temp.name) / 'input.tgyro', TGYRO_TGLF_REVISION=0)
+        card.save(); tgyro.save()
+        before = Path(card.filename).read_bytes()
+        settings = {}
+        working, revision = revised_tgyro_inputs(settings, card, tgyro, 'di_siena_iter')
+        working.save(); revision.save()
+        self.assertNotEqual(working.filename, card.filename)
+        self.assertNotEqual(revision.filename, tgyro.filename)
+        self.assertEqual(Path(card.filename).read_bytes(), before)
+        archived = copy.deepcopy(working)
+        old_state = copy.deepcopy(archived.OMFITproperties)
+        changed, _ = revised_tgyro_inputs(settings, working, revision, 'najlaoui_jet')
+        changed.save()
+        self.assertEqual(json.loads(Path(archived.filename).read_text())['FILTER'], -.1)
+        self.assertEqual(archived.OMFITproperties, old_state)
+        self.assertEqual(json.loads(Path(changed.filename).read_text())['FILTER'], -1.5)
 
     def test_tgyro_ui_is_english_and_has_only_the_two_requested_additions(self):
         import ast
