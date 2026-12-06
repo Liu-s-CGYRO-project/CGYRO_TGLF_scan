@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from OMFITlib_tgyro_plot_selection import (native_residuals, plot_iteration, residual_history,
                                           saved_profile, profile_curve)
 from OMFITlib_tglf_presets import (PAPER_PRESETS, apply_tgyro_preset, TGYRO_REVISIONS,
-                                  TGYRO_MODEL_FIELDS, tgyro_revision_choice, select_tgyro_revision, revised_tgyro_inputs)
+                                  TGYRO_MODEL_FIELDS, tgyro_preset_values, tgyro_revision_choice, select_tgyro_revision, revised_tgyro_inputs)
 from OMFITlib_tglf_workbench import SCENARIOS
 import test_tglf_legacy_ui as legacy
 
@@ -119,13 +119,13 @@ class TgyroFeatures(unittest.TestCase):
         apply_tgyro_preset(settings, card, tgyro, 'najlaoui_jet')
         card['WIDTH'] = 4
         apply_tgyro_preset(settings, card, tgyro, 'kim_jet')
-        self.assertNotIn('WIDTH', card)
-        self.assertNotIn('ALPHA_ZF', card)
+        self.assertEqual(card['WIDTH'], 1.65)
+        self.assertEqual(card['ALPHA_ZF'], 1.)
         self.assertEqual(card['FILTER'], 2)
         apply_tgyro_preset(settings, card, tgyro, 'input')
         self.assertEqual(card['WIDTH'], 4)
 
-    def test_kim_has_only_table_5_model_switches_through_gui_and_staging(self):
+    def test_kim_keeps_original_controls_and_defaults_through_gui_and_staging(self):
         expected = dict(GEOMETRY_FLAG=1, USE_BPER=True, USE_BPAR=False, SAT_RULE=2,
                         KYGRID_MODEL=4, NMODES=6, NBASIS_MIN=2, NBASIS_MAX=6, NKY=19,
                         ALPHA_MACH=0., ALPHA_E=1., ALPHA_QUENCH=0., FILTER=2.,
@@ -140,6 +140,11 @@ class TgyroFeatures(unittest.TestCase):
                       USE_BISECTION=True, UNITS='CGYRO', NXGRID=16, NN_MAX_ERROR=-1.,
                       IFLUX=True, IBRANCH=-1, DEBYE_FACTOR=1., ALPHA_ZF=-1., ALPHA_P=1.,
                       ADIABATIC_ELEC=False)
+        defaults = dict(XNU_MODEL=2, XNU_FACTOR=1., WIDTH_MIN=.3, WIDTH=1.65,
+                        WDIA_TRAPPED=0., USE_TRANSPORT_MODEL=True, USE_MHD_RULE=True,
+                        USE_BISECTION=True, UNITS='CGYRO', NXGRID=16, NN_MAX_ERROR=-1.,
+                        IFLUX=True, IBRANCH=-1, DEBYE_FACTOR=1., ALPHA_ZF=1., ALPHA_P=1.,
+                        ADIABATIC_ELEC=False)
         root = dict(INPUTS={'input.tglf': InputCard(**dict(plasma, **extras)),
                             'input.tgyro': InputCard(TGYRO_TGLF_REVISION=0)}, SETTINGS={})
         before = copy.deepcopy(root['INPUTS'])
@@ -149,25 +154,28 @@ class TgyroFeatures(unittest.TestCase):
         root['INPUTS'] = {'input.tglf': working, 'input.tgyro': tgyro}
         for unused in range(3):
             ui, _ = legacy.LegacyBoundaries().run_gui('TGYRO/GUIS/TGLFinputGUI.py', root, SortedDict=dict)
-            self.assertEqual(dict(working), dict(plasma, **expected))
+            self.assertEqual(dict(working), dict(plasma, **defaults, **expected))
+            self.assertTrue(set(before['input.tglf']).issubset(working))
             self.assertEqual(root['SETTINGS']['TGLF_REVISION_CHOICE'], 'kim_jet')
             locations = [args[0] for kind, args, _ in ui.events if kind in ('Entry', 'ComboBox')]
             for name in ('ALPHA_ZF', 'XNU_MODEL', 'WDIA_TRAPPED', 'UNITS'):
-                self.assertNotIn("root['INPUTS']['input.tglf'][%r]" % name, locations)
-        # The production staging code passes this same clean card to TGLF1;
-        # no subsequent model overlay is introduced before submission.
+                self.assertIn("root['INPUTS']['input.tglf'][%r]" % name, locations)
+        # Native defaults and paper overrides must both reach TGLF1 and every
+        # radius; opening the form must not alter this submitted configuration.
         self.stage_input(root, working)
         restored, _ = revised_tgyro_inputs(root['SETTINGS'], working, tgyro, 0)
         self.assertEqual(dict(restored), dict(before['input.tglf']))
 
-    def test_paper_switches_are_independent_and_extra_models_display_custom(self):
+    def test_paper_switches_reset_defaults_and_manual_edits_display_custom(self):
         settings = dict(PHYSICS=dict(Customized_TGLF_input=True))
         original = dict(NS=6, AS_2=.8, Q_LOC=1.7, WIDTH=7, FILTER=.5, NXGRID=64)
         card, tgyro = InputCard(**original), InputCard(TGYRO_TGLF_REVISION=0)
         for selected in ('di_siena_iter', 'kim_jet', 'najlaoui_jet', 'kim_jet'):
             select_tgyro_revision(settings, card, tgyro, selected)
-            expected = PAPER_PRESETS[selected][1]
+            expected = tgyro_preset_values(selected, card)
             self.assertEqual({k: card[k] for k in card if k in TGYRO_MODEL_FIELDS}, expected)
+            self.assertEqual(card['NXGRID'], 16)
+            self.assertIn('WIDTH', card)
             self.assertEqual(card['NS'], 6)
             self.assertEqual(card['Q_LOC'], 1.7)
             self.assertEqual(tgyro_revision_choice(settings, tgyro, card), selected)
@@ -177,6 +185,24 @@ class TgyroFeatures(unittest.TestCase):
         legacy.LegacyBoundaries().run_gui('TGYRO/GUIS/TGLFinputGUI.py',
             dict(INPUTS={'input.tglf': card, 'input.tgyro': tgyro}, SETTINGS=settings), SortedDict=dict)
         self.assertEqual(card['ALPHA_ZF'], before['ALPHA_ZF'])
+
+    def test_12483_removed_fields_return_with_defaults_on_reselection(self):
+        paper = PAPER_PRESETS['kim_jet'][1]
+        card = InputCard(**dict(NS=3, AS_2=.91, **paper))
+        card.OMFITproperties['tglf_paper_preset'] = dict(
+            chosen='kim_jet', applied=copy.deepcopy(paper), original={},
+            removed=dict(WIDTH=3., WIDTH_MIN=-.3, XNU_MODEL=3, WDIA_TRAPPED=1.,
+                         ALPHA_ZF=-1., UNITS='CGYRO', NXGRID=64))
+        before = copy.deepcopy(card)
+        updated, _ = revised_tgyro_inputs({}, card, InputCard(TGYRO_TGLF_REVISION=0), 'kim_jet')
+        for key, expected in dict(WIDTH=1.65, WIDTH_MIN=.3, XNU_MODEL=2, WDIA_TRAPPED=0.,
+                                 ALPHA_ZF=1., UNITS='CGYRO', NXGRID=16).items():
+            self.assertEqual(updated[key], expected, key)
+        self.assertEqual(card, before)
+        self.assertEqual(card.OMFITproperties, before.OMFITproperties)
+        self.assertEqual(updated['NS'], 3)
+        self.assertEqual(updated['AS_2'], .91)
+        self.assertNotIn('removed', updated.OMFITproperties['tglf_paper_preset'])
 
     def test_submission_stages_the_preset_card_for_all_radii(self):
         import os

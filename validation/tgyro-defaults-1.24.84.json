@@ -1,0 +1,94 @@
+{
+  "version": "1.24.84",
+  "date": "2026-12-06",
+  "baseline_commit": "2cca372ec4751b20e2b996d1a41aba83eba4c2ca",
+  "native_form_restored_from": "9a633d344f15c1ec774ac063cd8c7d825fae1ca5",
+  "native_form_identical": true,
+  "default_rule": "Explicit paper overrides; native TGYRO SAT2 custom-form defaults for unlisted controls; catalog defaults for other existing known model fields; plasma and equilibrium preserved.",
+  "before": {
+    "model_switches": {
+      "SAT_RULE": 2,
+      "NMODES": 6,
+      "NKY": 19,
+      "NBASIS_MIN": 2,
+      "NBASIS_MAX": 6,
+      "USE_BPER": true,
+      "USE_BPAR": false,
+      "USE_AVE_ION_GRID": true,
+      "ALPHA_MACH": 0.0,
+      "ALPHA_E": 1.0,
+      "ALPHA_QUENCH": 0.0,
+      "GEOMETRY_FLAG": 1,
+      "KYGRID_MODEL": 4,
+      "FILTER": 2.0
+    },
+    "original_model_fields_preserved": false
+  },
+  "after": {
+    "model_switches": {
+      "XNU_MODEL": 2,
+      "XNU_FACTOR": 1.0,
+      "WIDTH_MIN": 0.3,
+      "WIDTH": 1.65,
+      "WDIA_TRAPPED": 0.0,
+      "USE_TRANSPORT_MODEL": true,
+      "USE_MHD_RULE": true,
+      "USE_BISECTION": true,
+      "UNITS": "CGYRO",
+      "NXGRID": 16,
+      "NN_MAX_ERROR": -1.0,
+      "IFLUX": true,
+      "IBRANCH": -1,
+      "DEBYE_FACTOR": 1.0,
+      "ALPHA_ZF": 1.0,
+      "ALPHA_P": 1.0,
+      "ADIABATIC_ELEC": false,
+      "SAT_RULE": 2,
+      "NMODES": 6,
+      "NKY": 19,
+      "NBASIS_MIN": 2,
+      "NBASIS_MAX": 6,
+      "USE_BPER": true,
+      "USE_BPAR": false,
+      "USE_AVE_ION_GRID": true,
+      "ALPHA_MACH": 0.0,
+      "ALPHA_E": 1.0,
+      "ALPHA_QUENCH": 0.0,
+      "GEOMETRY_FLAG": 1,
+      "KYGRID_MODEL": 4,
+      "FILTER": 2.0
+    },
+    "original_model_fields_preserved": true
+  },
+  "windows": {
+    "suites": 6,
+    "tests": 82,
+    "failed_suites": 0,
+    "environment_failures": 0,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timeouts": 0
+  },
+  "linux": {
+    "suites": 4,
+    "tests": 76,
+    "failed_suites": 0,
+    "environment_failures": 0,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "timeouts": 0
+  },
+  "source_sha256_lf": {
+    "CGYRO_TGLF_scan/LIB/OMFITlib_tglf_presets.py": "7ed5246521b48065406cadbe25fb5d08db80b860128adeb6f9a91cbb63512a45",
+    "CGYRO_TGLF_scan/TGLF_scan/TGYRO/GUIS/TGLFinputGUI.py": "50039894c44afde9cdeef547ace53b6d3c9a8b611c9c441878d92b9155868335",
+    "tests/test_tgyro_features.py": "57ebefc63e484b759cce7f6f04139296586c99e0e8ff15e6684005db7b2ec11d",
+    "tests/test_tgyro_gui_native.py": "fc9a2519a7cf9bbae51859b398f8c1768e3f7b84c9021c5423d036cd2db7ea63"
+  },
+  "limits": [
+    "Tests use pylab-populated OMFIT LIB globals and native Tk controls with session adapters.",
+    "Production submission-prefix staging uses file-card protocol fixtures; no full server OMFIT session or solver job was run.",
+    "User archives and historical calculations were not rewritten; preset reselection repairs the working input."
+  ]
+}

@@ -61,12 +61,12 @@ Kim（JET）还设置 Miller 几何 `GEOMETRY_FLAG=1`。表 5 中的 `NS=4` 描�
 
 TGYRO 保持原工程的英文界面。在 TGLF → TGLF revision 原有下拉框选择 Kim (JET)、Di Siena (ITER) 或 Najlaoui (JET)，选中即应用，无额外应用按钮。三项沿用现有 TGLF 扫描的模型开关，写入各半径使用的 input.tglf，真实 TGYRO_TGLF_REVISION 保持数值 0，实际输入物种保持。原来的 0 / 2 / 3 / 4 选项仍保留；选回原选项时释放上一预设的覆盖，后续手动修改保留。打开或刷新窗口不重新套用预设。
 
-自 1.24.83 起，TGYRO 显式选择文献预设会清除原卡中未被该文献列出的已知模型/数值开关，物种、剖面、局部平衡及未知扩展字段保留。Kim 的模型部分严格采用表 5 的 14 项；不写 XNU_MODEL、WIDTH、WDIA_TRAPPED、ALPHA_ZF 等表中没有的设置，不强制物种数为 4。未列项采用安装的求解器默认值。切回数值 revision 可恢复原自定义模型参数。文献模式刷新不会补回省略项。
+自 1.24.84 起，TGYRO 保留原英文表单的全部控件。显式选择文献预设时，文献列出的参数按给定值覆盖；文献未列出的已有模型参数保留字段并采用默认值。例如 Kim 未指定的 ALPHA_ZF=1、XNU_MODEL=2、WDIA_TRAPPED=0，UNITS 按原 TGYRO SAT2 规则为 CGYRO。其他已有模型字段按参数目录默认值填入，物种、剖面、平衡及未知扩展字段沿用实际输入。Kim 不强制 NS=4。
 
-更新后关闭并重开 TGYRO，再选一次所需文献预设；旧卡夹带额外模型开关时显示自定义，更新不会自动改卡或重算已有结果。此规则仅针对 TGYRO 的 TGLF revision，独立 TGLF 扫描保留其已有参数覆盖规则。
+更新后关闭并重开 TGYRO，再选一次所需文献预设。1.24.83 删除过的字段会从当前卡的恢复记录找回并使用默认值；历史结果不自动重算。切回原数值 revision 可恢复应用前的自定义设置。此规则只用于 TGYRO 的 TGLF revision，独立 TGLF 扫描保留已有参数覆盖规则。
 
 Individual run / Compare runs 勾选“Plot minimum-Convergence iteration”后，按 out.tgyro.residual 中 ITERATION 行报告的全局残差选取已保存的迭代，忽略 NaN、无穷和负值，相同最小值取最后一次。所有半径与通道使用该次运行的同一迭代；各运行分别选择。取消勾选使用最终迭代。完整历史图保留全部历史并标记选中位置。
 
 此值采用用户 CGYRO_99948 参考工程的求解器原始指标，可能不同于 OMFIT 对各残差分量再求和的 convergence。最低残差用于选择展示快照，并不单独证明物理收敛。对应 input.gacode.<迭代号> 不存在时，绘制相同迭代的求解网格值；不混入最终剖面。
 
-内置和已存在的顶层独立 TGYRO_GACODE 均可通过在线“更新当前工程”更新。先在原模板管理器检查更新，安装 1.10.40 并关闭重开；再拉取工程 1.24.83 或更新版本，保留当前案例和设置，预览后更新并保存工程。预览会列出独立 TGYRO 的指定 GUI/PLOTS/LIB 更新，支持一起撤销。独立模块的输入、结果、设置、运行脚本、OMFITlib_general 与 _old/new 分支保持不变。离线场景仍可使用配套 omfit-tgyro-update 脚本。
+内置和已存在的顶层独立 TGYRO_GACODE 均可通过在线“更新当前工程”更新。先在原模板管理器检查更新，安装 1.10.40 并关闭重开；再拉取工程 1.24.84 或更新版本，保留当前案例和设置，预览后更新并保存工程。预览会列出独立 TGYRO 的指定 GUI/PLOTS/LIB 更新，支持一起撤销。独立模块的输入、结果、设置、运行脚本、OMFITlib_general 与 _old/new 分支保持不变。离线场景仍可使用配套 omfit-tgyro-update 脚本。

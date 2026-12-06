@@ -31,13 +31,27 @@ TGYRO_REVISIONS = OrderedDict([
 
 _TGYRO_PRESET_PROPERTY = 'tglf_paper_preset'
 
-# A TGYRO paper selection replaces model/numerical switches. Actual plasma,
-# species and equilibrium data remain on the working input. Parser defaults
-# are not written out as extra paper settings.
+# A paper overrides its listed switches. Existing model fields stay present
+# and use their defaults when the paper does not specify them. Actual plasma,
+# species and equilibrium data are not model defaults.
 _PLASMA_FIELDS = {'BETAE', 'XNUE', 'ZEFF', 'DEBYE', 'VEXB', 'VEXB_SHEAR'}
 TGYRO_MODEL_FIELDS = {name for name, (_, _, group) in FIELDS.items()
                       if group not in ('species', 'geometry', 'sa') and name not in _PLASMA_FIELDS}
 TGYRO_MODEL_FIELDS.update({'GEOMETRY_FLAG', 'UNITS', 'NEW_EIKONAL', 'B_MODEL_SA', 'FT_MODEL_SA'})
+
+# Original TGYRO custom-revision controls for SAT_RULE=2 (all three papers).
+# UNITS follows the native SAT2 rule; the other values are the control defaults.
+_TGYRO_SAT2_DEFAULTS = dict(ALPHA_ZF=1.0, XNU_MODEL=2, WDIA_TRAPPED=0.0, UNITS='CGYRO')
+
+
+def tgyro_preset_values(chosen, fields=()):
+    """Keep existing known model fields at defaults, then apply the paper."""
+    values = {name: FIELDS[name][0] for name in fields
+              if name in TGYRO_MODEL_FIELDS and name in FIELDS}
+    values.update(_TGYRO_SAT2_DEFAULTS)
+    values.update(PAPER_PRESETS[chosen][1])
+    return values
+
 
 
 def _preset_state(settings, card):
@@ -61,9 +75,11 @@ def _store_preset_state(settings, card, state):
     settings['TGLF_PAPER_PRESET'] = copy.deepcopy(state)
 
 
-def _matches(card, values):
-    return (bool(values) and all(name in card and card[name] == value for name, value in values.items())
-            and all(name in values for name in card if name in TGYRO_MODEL_FIELDS))
+def _matches(card, chosen):
+    paper = PAPER_PRESETS[chosen][1]
+    expected = tgyro_preset_values(chosen, card)
+    return (all(name in card and card[name] == value for name, value in paper.items())
+            and all(card[name] == expected[name] for name in card if name in TGYRO_MODEL_FIELDS))
 
 
 def tgyro_revision_choice(settings, tgyro, card=None):
@@ -75,7 +91,7 @@ def tgyro_revision_choice(settings, tgyro, card=None):
     if revision == 0 and settings.get('PHYSICS', {}).get('Customized_TGLF_input', False):
         applied = state.get('applied', {})
         for name, (label, values) in PAPER_PRESETS.items():
-            if (applied == values if card is None else _matches(card, values)):
+            if _matches(applied if card is None else card, name):
                 if card is not None and not state:
                     # Legacy cases did not store per-card provenance. Recognize
                     # their actual switches, without borrowing another case's
@@ -103,10 +119,12 @@ def select_tgyro_revision(settings, card, tgyro, chosen):
 
 
 def apply_tgyro_preset(settings, card, tgyro, chosen):
-    """Explicit paper switches only; keep the prior custom card for restoration."""
-    values = {} if chosen == 'input' else PAPER_PRESETS[chosen][1]
+    """Apply paper overrides on native defaults without removing model fields."""
     state = _preset_state(settings, card)
     previous = state.get('applied', {})
+    # Retain keys from the current card and from the 1.24.83 removal metadata.
+    # Restoring an earlier preset below can temporarily release added keys.
+    fields = set(card) | set(previous) | set(state.get('removed', {}))
     original = state.get('original', {})
     for name, value in previous.items():
         if name in card and card[name] == value:
@@ -118,15 +136,12 @@ def apply_tgyro_preset(settings, card, tgyro, chosen):
     for name, value in state.get('removed', {}).items():
         if name not in card:
             card[name] = copy.deepcopy(value)
+    values = {} if chosen == 'input' else tgyro_preset_values(chosen, fields | set(card))
     original = {name: dict(present=name in card, value=copy.deepcopy(card.get(name, None)))
                 for name in values}
-    removed = {}
-    if values:
-        for name in list(card):
-            if name in TGYRO_MODEL_FIELDS and name not in values:
-                removed[name] = copy.deepcopy(card.pop(name))
     card.update(values)
-    state.update(dict(chosen=chosen, original=original, removed=removed, applied=copy.deepcopy(values)))
+    state.pop('removed', None)
+    state.update(dict(chosen=chosen, original=original, applied=copy.deepcopy(values)))
     # Revision presets in TGYRO can override input.tglf at solver startup.
     # Use explicit local switches. Species and profile fields are untouched.
     if values:
