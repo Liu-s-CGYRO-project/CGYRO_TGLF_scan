@@ -1,6 +1,9 @@
 # -*-Python-*-
 # Created by meneghini at 2013/03/08 15:34
 
+import copy
+from OMFITlib_tglf_parameters import validate_flux_species
+
 inputTGLF = None
 if 'input.tglf' in root['FILES']:
     inputTGLF = root['FILES']['input.tglf']
@@ -10,6 +13,8 @@ defaultVars(inputTGLF=inputTGLF)
 if inputTGLF is None:
     raise OMFITexception('Need an input.tglf file to run TGLF')
 
+# Constraints and transport flags belong to the submitted copy only.
+inputTGLF = inputTGLF.duplicate() if hasattr(inputTGLF, 'duplicate') else copy.deepcopy(inputTGLF)
 constraints = root.get('constraint_vars', {})
 if constraints:
     for k in inputTGLF:
@@ -24,5 +29,7 @@ outputs = ['./']
 
 OMFITx.executable(root, inputs, outputs)
 
-result = root['FILES'] = OMFITtglf(root['SETTINGS']['SETUP']['workDir'])
+result = OMFITtglf(root['SETTINGS']['SETUP']['workDir'])
+validate_flux_species(result['gbflux']['data'], inputTGLF.get('NS', 2))
+root['FILES'] = result
 root.get('_workbench_index', {}).pop(('FILES',), None)

@@ -17,6 +17,9 @@ CODE = CODE_BRANCHES | {'help', 'license', 'README'}
 MISSING = object()
 TGYRO_TARGET = 'TGYRO_GACODE'
 TGYRO_SOURCE = (GROUP, 'TGLF_scan', 'TGYRO')
+# SHA-256 of the stock ASIPP and 1.24.84 load_remote task (normalized EOL).
+# A locally modified retrieval script is never replaced by a companion update.
+STOCK_TGYRO_LOADER = 'bc1e66e8c326de7b612a8462507f82d075cd69303ad6de7a96ff91a31db022a4'
 TGYRO_GUI = {'Plotgui', 'TGLFinputGUI'}
 TGYRO_PLOTS = {'plotTGYROprofiles2', 'plotTGYROfluxes2', 'plotTGYROcomparison_profiles',
                'plotTGYROcomparison_fluxes', 'plotTGYROsummary', 'plotTGYROconvergence2',
@@ -93,6 +96,20 @@ def stamp(value):
     return (id(value),)
 
 
+def _task_source(value):
+    """Read code without parsing or evaluating it."""
+    if file_node(value):
+        with open(value.filename, 'rb') as stream:
+            text = stream.read()
+    else:
+        text = value.read().encode('utf-8')
+    return text.replace(b'\r\n', b'\n').replace(b'\r', b'\n')
+
+
+def stock_tgyro_loader(task):
+    return python_node(task) and hashlib.sha256(_task_source(task).strip()).hexdigest() == STOCK_TGYRO_LOADER
+
+
 def same_content(old, new):
     """Compare owned code/settings without filenames, identities or evaluation."""
     if old is new:
@@ -104,15 +121,7 @@ def same_content(old, new):
     if any(base.__name__ == 'OMFITexpression' for base in type(old).__mro__):
         return str(old.expression) == str(new.expression)
     if python_node(old):
-        # Compare source bytes without parsing, executing or relying on locale.
-        def source(value):
-            if file_node(value):
-                with open(value.filename, 'rb') as stream:
-                    text = stream.read()
-            else:
-                text = value.read().encode('utf-8')
-            return text.replace(b'\r\n', b'\n').replace(b'\r', b'\n')
-        return source(old) == source(new)
+        return _task_source(old) == _task_source(new)
     if file_node(old):
         # Do not force parsing of file-backed inputs. Already loaded dictionaries
         # must also match, otherwise keep the conservative replacement operation.
@@ -241,6 +250,7 @@ class LivePlan:
             raise TemplateError('无法载入模板树，尚未更新当前工程：' + str(exc)) from exc
         self.operations, self.guards, self.gui_paths = [], [], {}
         self.companion_modules = []
+        self.custom_tgyro_loader = False
         self.relocations, self.scaffold = {}, None
         self.bare_output_source = MISSING
         self.archive_index = ArchiveIndex()
@@ -336,6 +346,23 @@ class LivePlan:
                 self.guards.append((path, before, tuple(keys(before))))
                 for key in sorted(wanted):
                     self._operation(path + (key,), raw(before, key), raw(after, key))
+        if version >= (1, 24, 85):
+            path = (TGYRO_TARGET, 'SCRIPTS')
+            scripts = raw(old, 'SCRIPTS')
+            if branch(scripts):
+                materialize(scripts, path)
+                old_loader = raw(scripts, 'load_remote')
+                if old_loader is not MISSING:
+                    incoming = raw(new, 'SCRIPTS')
+                    materialize(incoming, TGYRO_SOURCE + ('SCRIPTS',))
+                    loader = lookup(new, ('SCRIPTS', 'load_remote'))
+                    if not python_node(loader):
+                        raise TemplateError('模板缺少 TGYRO 回收脚本 load_remote')
+                    if stock_tgyro_loader(old_loader):
+                        self.guards.append((path, scripts, tuple(keys(scripts))))
+                        self._operation(path + ('load_remote',), old_loader, loader)
+                    elif not same_content(old_loader, loader):
+                        self.custom_tgyro_loader = True
         self.companion_modules.append(TGYRO_TARGET)
 
     def _before(self, path):
@@ -568,6 +595,7 @@ class LivePlan:
         if self.scaffold is not None:
             scope.add(GROUP)
         return dict(mode='live', release=self.prepared.release,
+                    custom_tgyro_loader=self.custom_tgyro_loader,
                     module_mapping={name: [GROUP, name] for name in self.relocations},
                     standalone_output=self.bare_output_source is not MISSING,
                     archive_sources=list(self.archive_index.sources), archive_issues=list(self.archive_index.issues),

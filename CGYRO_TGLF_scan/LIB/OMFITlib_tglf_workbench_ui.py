@@ -25,7 +25,7 @@ TABS = OrderedDict([('scan', '输入与扫描'), ('parameters', '计算参数'),
 from OMFITlib_workbench_catalog import SCAN_TABS  # Shared with CGYRO; retained public alias.
 
 
-from OMFITlib_tglf_records import native_destination, point_current, point_has_spectrum, point_scan_label, record_summary, result_location, run_records
+from OMFITlib_tglf_records import legacy_converted_input, native_destination, point_current, point_has_spectrum, point_scan_label, record_summary, result_location, run_records
 
 
 class TGLFWorkbench:
@@ -130,7 +130,9 @@ class TGLFWorkbench:
                 postcommand=lambda location=None: self.actions.import_input('tglf'), updateGUI=True,
                 help='支持 input.tglf 和 out.tglf.localdump，按内容自动识别。更换后自动保存原输入和结果。')
             source = self.view.settings.get('tglf_import_source', {})
-            if source.get('path', None):
+            if legacy_converted_input(self.root['TGLF_scan']):
+                self.label('旧记录的当前输入来自局部互转，请重新导入 TGLF 文件或选择局部互转文件。')
+            elif source.get('path', None):
                 self.label('已载入：' + source['path'])
 
     def transfer_input(self):

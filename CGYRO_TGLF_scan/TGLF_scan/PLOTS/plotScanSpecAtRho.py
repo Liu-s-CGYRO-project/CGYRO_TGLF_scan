@@ -11,6 +11,7 @@ defaultVars parameters
 """
 
 from OMFITlib_gui_api import plot_view
+from OMFITlib_tglf_records import radial_plot_owner
 
 defaultVars(
     rho=root['SETTINGS']['PHYSICS']['rho'],
@@ -20,6 +21,7 @@ defaultVars(
 assert rho in root['scanResults_spectra'], f"rho = {rho} does not exist in root['scanResults_spectra']"
 assert param in root['scanResults_spectra'][rho], f"param: '{param}' does not exist in root['scanResults_spectra'][{rho}]"
 
+radial_plot_owner(root, 'scanResults_spectra', rho, param)
 # Pass the selected radius directly; plotting must not replace single-file results.
 out = plot_view(root['TGLF']['PLOTS']['plotScanSpec'], results=root['scanResults_spectra'][rho],
                 param=param, TGLF_scan=True, plot_settings=root['SETTINGS'].get('PLOTS', {}))

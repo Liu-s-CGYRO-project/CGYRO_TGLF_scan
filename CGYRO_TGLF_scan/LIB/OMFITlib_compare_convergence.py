@@ -140,6 +140,30 @@ def _same_family(first, second):
             and same_parameters(dict(first[3]), dict(second[3])))
 
 
+def _legacy_reference_grids(scans):
+    """Older publishers kept the reference role and fixed grid, but not reference_grid."""
+    grids = {}
+    for scan, info, tasks in scans:
+        if scan != 'High resolution':
+            continue
+        for row in tasks.values():
+            context = _context(info, row)
+            token = row.get('run_token', info.get('run_token', ''))
+            if not token or context.get('role', '') != 'reference' or 'reference_grid' in context:
+                continue
+            try:
+                values, identity = _parameters(info, row)
+                grid = {name: parameter_value(name, context['fixed'][name]) for name in ('N_ENERGY', 'N_XI')}
+                if not all(same_value(values[name], value) for name, value in grid.items()):
+                    continue
+            except (KeyError, TypeError, ValueError):
+                continue
+            key = (token, identity)
+            if grids.setdefault(key, grid) != grid:
+                grids[key] = {}  # conflicting evidence cannot identify a single grid
+    return grids
+
+
 def convergence_groups(case):
     """Return metadata-only direction groups; different frozen physics split.
 
@@ -149,7 +173,9 @@ def convergence_groups(case):
     Untagged scans and dedicated ``role=baseline`` branches are not directions.
     """
     groups = OrderedDict()
-    for scan, info, tasks in case_scans(case):
+    scans = case_scans(case)
+    legacy_grids = _legacy_reference_grids(scans)
+    for scan, info, tasks in scans:
         for point, row in tasks.items():
             context = _context(info, row)
             axis = context.get('parameter', '')
@@ -190,6 +216,9 @@ def convergence_groups(case):
             current = row.get('run_token', '') == info.get('run_token', '')
             if current or not group['_reference_current']:
                 group['reference_grid'] = dict(context.get('reference_grid', {}))
+                if 'reference_grid' not in context and values is not None:
+                    token = row.get('run_token', info.get('run_token', ''))
+                    group['reference_grid'] = dict(legacy_grids.get((token, identity), {}))
                 group['_reference_current'] = current
             for value in requested:
                 if not any(same_value(value, previous) for previous in group['values']):

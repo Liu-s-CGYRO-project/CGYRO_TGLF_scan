@@ -1445,6 +1445,8 @@ class TemplateManager(ManagerUpdateUI):
                 self.change_table.insert('', 'end', values=('待核对', str(issue['path']) + '：' + issue['reason'], '保留原始数据'))
         if not plan['changes'] and not plan.get('archive_issues', []):
             self.plan_info.set('当前内容与所选模板一致，无需更新。')
+        if plan.get('custom_tgyro_loader', False):
+            self.plan_info.set(self.plan_info.get() + '\n保留独立 TGYRO 的自定义 load_remote，需单独核对回收输入。')
         self.status.set('预览完成：{} / {} / {}'.format(plan['release']['author'], plan['release']['id'], plan['release']['version']))
         self._set_busy(False)
 

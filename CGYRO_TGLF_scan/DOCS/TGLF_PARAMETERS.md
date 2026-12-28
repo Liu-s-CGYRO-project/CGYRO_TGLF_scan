@@ -69,4 +69,6 @@ Individual run / Compare runs 勾选“Plot minimum-Convergence iteration”后�
 
 此值采用用户 CGYRO_99948 参考工程的求解器原始指标，可能不同于 OMFIT 对各残差分量再求和的 convergence。最低残差用于选择展示快照，并不单独证明物理收敛。对应 input.gacode.<迭代号> 不存在时，绘制相同迭代的求解网格值；不混入最终剖面。
 
-内置和已存在的顶层独立 TGYRO_GACODE 均可通过在线“更新当前工程”更新。先在原模板管理器检查更新，安装 1.10.40 并关闭重开；再拉取工程 1.24.84 或更新版本，保留当前案例和设置，预览后更新并保存工程。预览会列出独立 TGYRO 的指定 GUI/PLOTS/LIB 更新，支持一起撤销。独立模块的输入、结果、设置、运行脚本、OMFITlib_general 与 _old/new 分支保持不变。离线场景仍可使用配套 omfit-tgyro-update 脚本。
+1.24.85 对已保存的文献设置先识别当前卡，再显示原英文表单。界面重绘不会把 19/6 改成普通 SAT2 场景的 12/4。首个 TGLF 目录的 input.tglf 缺失或为空时停止回收，避免把另一个案例的卡存入 RUN_DB。记录中的这份文件代表首个 DIR 的输入，逐半径、逐迭代的局部参数仍须查相应输出。
+
+在线更新时先安装管理器 1.10.41 并关闭重开，再拉取工程 1.24.85 或更新版本。选择保留当前案例和设置，预览后更新并保存工程。现有顶层 TGYRO_GACODE 的指定 GUI、PLOTS、LIB 和匹配原版的 load_remote 一起更新，支持撤销。独立模块的本地定制回收脚本会保留并提示，其他运行脚本、OMFITlib_general 与 _old/new 分支保持不变。离线可用配套 omfit-tgyro-update 脚本。

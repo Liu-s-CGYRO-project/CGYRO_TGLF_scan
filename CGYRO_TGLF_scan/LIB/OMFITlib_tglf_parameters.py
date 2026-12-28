@@ -5,7 +5,7 @@ Defaults checked against GACODE tglf/bin/tglf_defaults.py on 2026-10-27
 separate from the explicit OMFIT scenario presets. Extend this catalog, rather
 than a GUI-only whitelist, when adding parameters supported by a newer solver.
 """
-from builtins import bool, float, hasattr, int, isinstance, min, range, str
+from builtins import bool, bytes, enumerate, float, hasattr, int, isinstance, len, min, range, str
 from collections import OrderedDict
 import math
 import re
@@ -202,6 +202,23 @@ def current_thermal_ions(module, card):
     if saved and saved.get('species', None) == species_signature(card):
         return saved['thermal_ions']
     return []
+
+
+def validate_flux_species(data, expected_ns):
+    """A truncated 4 x NS file can still parse as a smaller, finite table."""
+    count = int(expected_ns)
+    if count < 1 or count != float(expected_ns) or len(data) != count:
+        raise ValueError('TGLF gbflux 物种数与提交卡不一致，NS={}，实际 {} 行。'.format(expected_ns, len(data)))
+    labels = []
+    for index, row in enumerate(data):
+        label = row[0]
+        if isinstance(label, bytes):
+            label = label.decode('ascii')
+        expected = 'ion' + str(index) if index else 'elec'
+        if str(label).strip() != expected:
+            raise ValueError('TGLF gbflux 第 {} 行物种应为 {}，实际为 {}。'.format(index + 1, expected, label))
+        labels.append(expected)
+    return labels
 
 
 def sync_thermal_scan(candidate, baseline, axes, thermal_ions):

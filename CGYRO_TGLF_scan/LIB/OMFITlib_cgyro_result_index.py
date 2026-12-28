@@ -76,10 +76,14 @@ def _scan_record(module, selection, header=None):
             runid, caseid, scan = json.loads(selection[5:])
             run = module.get('RUN_DB', {})[runid]
             locations = [[runid, caseid]] if caseid in run else []
-            path = grouped_case_path(caseid, {'scan_key': scan})
-            locations.append([runid] + path)
-            if case_parts(caseid)[2] == 'BASE' and len(path) == 1:
-                locations.append([runid] + path + ['BASE'])
+            # Flat legacy nr-only keys have no encoded ion or radius. Use
+            # their actual location, without guessing a new grouped path.
+            parts = case_parts(caseid)
+            if parts is not None:
+                path = grouped_case_path(caseid, {'scan_key': scan})
+                locations.append([runid] + path)
+                if parts[2] == 'BASE' and len(path) == 1:
+                    locations.append([runid] + path + ['BASE'])
         except (KeyError, TypeError, ValueError):
             raise ValueError('The selected result scan is unavailable: ' + str(selection))
         matches = []
@@ -159,7 +163,13 @@ def _version_record(module, token, source, headers=None, include_tasks=True):
         return None
     if not include_tasks:
         if 'unpublished_points' in manifest and not manifest['unpublished_points']:
-            return None
+            # A skipped point can still be restarted from its frozen input.
+            # This is separate from unread/failed result publication, including
+            # for already-saved jobs that have an empty unpublished list.
+            if (manifest.get('collection_status', '') not in ('partial', 'empty')
+                    or not any(point not in source.get('retired_points', {})
+                               for point in manifest.get('skipped_points', []))):
+                return None
         if 'unpublished_points' not in manifest:
             if manifest.get('status', '') == 'published' or manifest.get('collection_status', '') == 'complete':
                 return None
@@ -232,6 +242,8 @@ def find_record(module, selection):
         entry = _version_record(module, token, source)
         if entry is not None:
             return entry
+    if str(selection).startswith('version:'):
+        raise ValueError('The selected job version is no longer available. Reopen the result table.')
     # Legacy saved choices can carry a job token. Resolve headers once; do not
     # inspect other scans' point tables, payloads, or source-token ancestors.
     matches = [entry for entry in _public_headers(module).values() if str(entry.get('run_token', '')) == token]

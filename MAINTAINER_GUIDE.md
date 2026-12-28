@@ -643,7 +643,7 @@ TGYRO 结果选择由 `OMFITlib_tgyro_plot_selection` 统一处理。最低点�
 
 1.24.81 起，预设选择回调必须在点击时重新解析 input/settings 路径：load_remote 与 reloadTGYRO 会替换 INPUTS，旧窗口不能继续使用构造时保存的对象引用。`revised_tgyro_inputs` 使用 OMFIT 的 duplicate() 创建独立工作文件，再提交当前树引用；不能只依赖保留原文件名的 deepcopy。预设状态及恢复基线属于当前卡的 `OMFITproperties['tglf_paper_preset']`，SETTINGS 只作界面镜像，不得跨 case 使用其原值。旧卡没有属性时按实际开关识别，并以该卡当前值作为未知历史的恢复边界。手动修改后的卡显示数值 revision=0；已有 ALPHA_ZF / ALPHA_MACH 在自定义模式开窗时保留。回归必须覆盖不重建窗口的 INPUTS 替换、原生 ComboBox 事件、旧输入与 backing file 不变、不同 case 的基线隔离，以及无元数据的 SAT3 卡。
 
-`tools/build_maintenance_commandbox.py --tgyro-only` 生成独立 TGYRO_GACODE 更新器。它验证内嵌代码包后使用配套模板引擎，仅映射指定 GUI/PLOTS 和依赖 LIB，不更新 OMFITlib_general，不读取或迁移计算数据，不修改其他独立 TGYRO 模块。单独安装器需作为发布附件校验；普通模板根仍是 CGYRO_TGLF_scan 和 OMFITtemplates。
+`tools/build_maintenance_commandbox.py --tgyro-only` 生成独立 TGYRO_GACODE 更新器。它验证内嵌代码包后使用配套模板引擎，仅映射指定 GUI/PLOTS、依赖 LIB 和已核对的原版 load_remote，不更新 OMFITlib_general，不读取或迁移计算数据，不修改其他独立 TGYRO 模块。单独安装器需作为发布附件校验；普通模板根仍是 CGYRO_TGLF_scan 和 OMFITtemplates。
 
 
 1.24.82 起，预设库及其原生 GUI 回归必须在 pylab 注入后的命名空间执行，模拟 OMFIT 的 `get_OMFITlib_module`。Python 普通 import 的测试不能替代此覆盖。对生成器使用 `all` / `any` / `sum` 时，必须显式导入对应 Python 内置函数；NumPy 同名函数可能错误判定生成器而跳过逐项校验。三预设需逐字段测试缺失和不符，禁止开窗时补写物理开关来掩盖匹配错误。
@@ -654,4 +654,4 @@ TGYRO 结果选择由 `OMFITlib_tgyro_plot_selection` 统一处理。最低点�
 
 原在线“更新当前工程”的 LivePlan 为官方 cgyro-tglf >=1.24.79 且当前存在的顶层 TGYRO_GACODE 追加指定 GUI/PLOTS 和依赖 LIB 的代码操作。仅此内存更新入口及复用它的离线安装器支持；磁盘 ZIP 合成入口仍按模板声明的根工作。先升级并重开管理器再更新工程，不能把旧管理器完成的两根更新当成独立 TGYRO 已更新。
 
-独立模块不加入模板根，不创建缺失模块、不移动根、不接触 INPUTS/OUTPUTS/RUN_DB/SETTINGS/SCRIPTS，也不替换 OMFITlib_general 或删除额外本地代码。每个目标使用独立的代码树对象，防止与嵌套 TGYRO 共用任务而改写父链接。预览、冲突检测、GUI 刷新、回滚和撤销使用同一原生事务；测试覆盖有无目标、旧版本、非匹配作者、依赖缺失、预览后修改和刷新失败。
+独立模块不加入模板根，不创建缺失模块、不移动根、不接触 INPUTS/OUTPUTS/RUN_DB/SETTINGS，也不替换 OMFITlib_general 或删除额外本地代码。管理器 1.10.41 配套工程 1.24.85 起，仅对已存在且与已核对原版摘要一致的 SCRIPTS/load_remote 进行伴随更新，预览和撤销与其他代码共用同一事务。不能用文件名或版本号代替内容检查。其他脚本及定制回收逻辑保留。每个目标使用独立的代码树对象，防止与嵌套 TGYRO 共用任务而改写父链接。预览、冲突检测、GUI 刷新、回滚和撤销使用同一原生事务；测试覆盖有无目标、旧版本、非匹配作者、依赖缺失、预览后修改和刷新失败。

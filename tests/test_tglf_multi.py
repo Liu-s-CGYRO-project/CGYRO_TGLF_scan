@@ -29,7 +29,7 @@ def result():
     return {'eigenvalue_spectrum': {'ky': np.array([.1, .3, .6]),
                                    'gamma': np.array([[.2, .3, .4], [.1, .2, .3]]),
                                    'freq': np.array([[.1, .2, .3], [-.1, -.2, -.3]])},
-            'gbflux': {'data': [('elec', 1., 2., 3., 4.), ('ion1', .5, .6, .7, .8)]}}
+            'gbflux': {'data': [('elec', 1., 2., 3., 4.), ('ion1', .5, .6, .7, .8), ('ion2', 0., 0., 0., 0.)]}}
 
 
 class ReadForbidden(dict):
@@ -281,6 +281,19 @@ class TestMultiInput(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'synthetic'):
             self.run_cases()
         self.assertEqual(self.latest()['status'], 'partial')
+
+    def test_truncated_gbflux_does_not_complete_multicase_point(self):
+        self.run_cases('prepare')
+        two_species = result()
+        two_species['gbflux']['data'].pop()
+        self.runner.tglf = lambda path: two_species
+        self.assertEqual(self.run_cases('run')['failed'], 1)
+        point = self.latest()['points']['r000']
+        self.assertEqual(point['status'], 'failed')
+        self.assertIn('NS=3', point['error'])
+        self.runner.tglf = lambda path: result()
+        self.assertEqual(self.run_cases('run')['failed'], 0)
+        self.assertEqual(point['status'], 'complete')
 
     def test_missing_or_invalid_result_is_not_success(self):
         for broken in ({}, {'eigenvalue_spectrum': {}}):

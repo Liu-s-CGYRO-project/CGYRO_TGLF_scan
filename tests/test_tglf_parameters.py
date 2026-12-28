@@ -55,9 +55,10 @@ class TGLFParametersTest(unittest.TestCase):
         captured = []
         def batch(**kwargs):
             captured.extend(copy.deepcopy(kwargs['inputTGLF']))
-            for key in kwargs['runIDs']:
+            for key, card in zip(kwargs['runIDs'], kwargs['inputTGLF']):
+                rows = [('elec', 1., 2., 3.)] + [('ion' + str(i), 1., 2., 3.) for i in range(1, int(card['NS']))]
                 kwargs['results'][key] = {'gbflux': {'data': np.array(
-                    [('elec', 1., 2., 3.)], dtype=[('species', 'U12'), ('Gam/Gam_GB', float),
+                    rows, dtype=[('species', 'U12'), ('Gam/Gam_GB', float),
                                                   ('Q/Q_GB', float), ('Pi/Pi_GB', float)])}}
         self.root['TGLF_scan']['TGLF']['SCRIPTS']['runTGLFbatch'] = SimpleNamespace(run=batch)
         script = REPO / 'CGYRO_TGLF_scan/TGLF_scan/SCRIPTS/run_workbench.py'
@@ -65,6 +66,34 @@ class TGLFParametersTest(unittest.TestCase):
                          defaultVars=lambda **kwargs: None, OMFITtree=dict, print=lambda *a: None)
         exec(compile(script.read_text(encoding='utf-8'), str(script), 'exec'), namespace)
         return captured
+
+    def test_scan_bound_counts_sources_products_presets_and_uq_before_staging(self):
+        self.settings.update(mode='3d', parameter2='XNUE', parameter3='ALPHA_E', parallel=2)
+        for i in '123':
+            self.settings.update({'value_mode' + i: 'range', 'scan_start' + i: .001,
+                                  'scan_end' + i: 1., 'scan_count' + i: 1000})
+        with self.assertRaisesRegex(ValueError, '任务总数'):
+            plan(self.root, self.settings)
+        self.settings.update(mode='2d', scan_count1=100, scan_count2=100)
+        prepared = plan(self.root, self.settings)
+        self.assertEqual(prepared['total'], 10000)
+        # A stale or hand-edited preview must not bypass the execution check.
+        prepared['sources'][0]['axes'][0]['values'].append(10.)
+        with patch('OMFITlib_tglf_workbench.clone', side_effect=AssertionError('input staged')):
+            with self.assertRaisesRegex(ValueError, '任务总数'):
+                self.execute(prepared)
+        self.root['TGLF_scan']['input.tglf'] = {.3: dict(self.source), .5: dict(self.source)}
+        self.settings.update(source='radial', radius_mode='all')
+        with self.assertRaisesRegex(ValueError, '任务总数'):
+            plan(self.root, self.settings)
+        self.settings.update(mode='uq', samples=5001, uq_count=1, uq={'0':dict(name='BETAE', mean=.1, std=.02)})
+        with self.assertRaisesRegex(ValueError, '任务总数'):
+            plan(self.root, self.settings)
+        self.settings.update(mode='preset')
+        with patch('OMFITlib_tglf_workbench.MAX_SCAN_POINTS', 5):
+            with self.assertRaisesRegex(ValueError, '任务总数'):
+                plan(self.root, self.settings)
+        self.assertNotIn('_workbench_runs', self.root['TGLF_scan'])
 
     def test_omitted_fields_available_and_current_values_win(self):
         self.source.update(dict(BETAE=.025, SAT_RULE=3, FUTURE_FIELD=2.5, USE_BPER=np.bool_(True)))

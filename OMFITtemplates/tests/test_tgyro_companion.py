@@ -1,6 +1,8 @@
 """Existing online update transaction also patches independent TGYRO code."""
 from pathlib import Path
 import tempfile
+import hashlib
+from unittest.mock import patch
 from types import SimpleNamespace
 import unittest
 import zipfile
@@ -24,7 +26,7 @@ class CompanionTest(unittest.TestCase):
         files = {}
         selected = dict(GUIS=TGYRO_GUI | {'local'}, PLOTS=TGYRO_PLOTS | {'local'},
                         LIB={'OMFITlib_general', 'OMFITlib_tglf_presets',
-                             'OMFITlib_tgyro_plot_selection', 'OMFITlib_gui_api'}, SCRIPTS={'run'})
+                             'OMFITlib_tgyro_plot_selection', 'OMFITlib_gui_api'}, SCRIPTS={'run', 'load_remote'})
         for section, names in selected.items():
             rows.append(fixture.row(TGYRO_SOURCE + (section,)))
             for name in sorted(names):
@@ -99,6 +101,29 @@ class CompanionTest(unittest.TestCase):
             omfit = self.current()
             plan = OMFITSession(omfit, tree_factory=fixture.factory).preview_live(Prepared(path))
             self.assertFalse(any(op['path'][0] == TGYRO_TARGET for op in plan.operations))
+
+    def test_only_stock_retrieval_script_is_updated_with_undo(self):
+        omfit = self.current()
+        scripts = omfit[TGYRO_TARGET]['SCRIPTS']
+        run = scripts['run']
+        loader = scripts['load_remote'] = fixture.OMFITpythonTask('# stock\r\n')
+        session = OMFITSession(omfit, tree_factory=fixture.factory)
+        path = self.template(version='1.24.85')
+        with patch('OMFITlib_template_live.STOCK_TGYRO_LOADER', hashlib.sha256(b'# stock').hexdigest()):
+            plan = session.preview_live(Prepared(path))
+            self.assertFalse(plan.report()['custom_tgyro_loader'])
+            self.assertIs(scripts['load_remote'], loader)
+            session.apply_live(plan)
+            self.assertEqual(scripts['load_remote'].read(), '# incoming load_remote')
+            self.assertIs(scripts['run'], run)
+            session.undo_live()
+            self.assertIs(scripts['load_remote'], loader)
+            loader.text = '# customized'
+            plan = session.preview_live(Prepared(path))
+            self.assertTrue(plan.report()['custom_tgyro_loader'])
+            session.apply_live(plan)
+            self.assertIs(scripts['load_remote'], loader)
+            self.assertIs(scripts['run'], run)
 
     def test_missing_code_or_conflicting_target_fails_before_any_update(self):
         omfit = self.current()

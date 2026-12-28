@@ -29,7 +29,7 @@ class TgyroUpdaterTests(unittest.TestCase):
             files = {}
             for branch, name in [('GUIS', 'Plotgui'), ('GUIS', 'TGLFinputGUI'),
                                  ('PLOTS', 'plotTGYROprofiles2'), ('LIB', 'OMFITlib_general'),
-                                 ('LIB', 'OMFITlib_tgyro_plot_selection'), ('SCRIPTS', 'local'),
+                                 ('LIB', 'OMFITlib_tgyro_plot_selection'), ('SCRIPTS', 'local'), ('SCRIPTS', 'load_remote'),
                                  ('INPUTS', 'input.tglf'), ('RUN_DB', 'data')]:
                 if not any(row.keys == prefix + (branch,) for row in rows):
                     rows.append(fixture.row(prefix + (branch,)))
@@ -41,10 +41,14 @@ class TgyroUpdaterTests(unittest.TestCase):
                 z.writestr('OMFITsave.txt', archive.tree_bytes(rows))
                 for name, value in files.items():
                     z.writestr(name, value)
+            stock = updater.tgyro_code_project(source, folder / 'stock.zip', archive, include_loader=True)
+            with archive.Project(stock) as project:
+                self.assertIn(('TGYRO_GACODE', 'SCRIPTS', 'load_remote'), [row.keys for row in project.rows])
+                self.assertNotIn(('TGYRO_GACODE', 'SCRIPTS', 'local'), [row.keys for row in project.rows])
             selected = updater.tgyro_code_project(source, folder / 'selected.zip', archive)
             with archive.Project(selected) as project:
                 self.assertEqual(project.roots, ['TGYRO_GACODE'])
-                self.assertFalse(any(row.keys[-1] in ('input.tglf', 'data', 'OMFITlib_general') for row in project.rows))
+                self.assertFalse(any(row.keys[-1] in ('input.tglf', 'data', 'OMFITlib_general', 'load_remote') for row in project.rows))
             template = publish(selected, folder / 'library', dict(id='tgyro', name='TGYRO',
                 author='test', version='1.0.0', description='fixture'), ['TGYRO_GACODE'])
             module = fixture.OMFITmodule(INPUTS={'input.tglf': fixture.UnreadResult()},

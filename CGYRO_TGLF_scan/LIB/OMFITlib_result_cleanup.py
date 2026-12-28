@@ -7,7 +7,7 @@ from OMFITlib_project_history import live_operations
 from OMFITlib_workbench_catalog import STATUS
 
 RESULT_KEYS = ('scanResults', 'scanResults_spectra', 'scanResults2D', 'scanResults2D_spectra', 'scanResults3D', 'scanResults3D_spectra',
-               'UQResults', 'UQResults_spectra', 'presetResults', 'Experimental_fluxes', 'Experimental_spectra',
+               'UQResults', 'UQResults_spectra', 'presetResults', 'localResults', 'Experimental_fluxes', 'Experimental_spectra',
                'tgyro_output', '_scan_cache_provenance', '_workbench_index',
                '_radial_cache_provenance')
 BRANCHES = (

@@ -7,14 +7,16 @@ import math
 import uuid
 import numpy as np
 from datetime import datetime, timezone
-from OMFITlib_tglf_workbench import clone, get, parameter_value, validate_width_search
+from OMFITlib_tglf_workbench import checked_point_count, clone, get, parameter_value, validate_width_search
 from OMFITlib_tglf_records import publish_point
-from OMFITlib_tglf_parameters import sync_thermal_scan
+from OMFITlib_tglf_parameters import sync_thermal_scan, validate_flux_species
 
 defaultVars(plan=None, project_root=None)
 if not plan or not plan.get('sources', None):
     raise ValueError('TGLF scan plan is empty')
 
+# Do this before UQ sampling, Cartesian products, duplicate() or record writes.
+checked_point_count(plan['mode'], plan['sources'], plan['axes'], plan.get('samples', 0), plan.get('presets', ()))
 uq_combinations = None
 if plan['mode'] == 'uq':
     import chaospy as cp
@@ -35,9 +37,9 @@ for source in plan['sources']:
     # Relative scans use each selected radius's own baseline, as in the native
     # OMFIT scan GUI. Absolute lists/ranges remain identical across inputs.
     axes = source.get('axes', plan['axes'])
-    combinations = uq_combinations if plan['mode'] == 'uq' else [
+    combinations = uq_combinations if plan['mode'] == 'uq' else (
         dict(zip([axis['name'] for axis in axes], values))
-        for values in itertools.product(*(axis['values'] for axis in axes))]
+        for values in itertools.product(*(axis['values'] for axis in axes)))
     baseline = clone(original)
     baseline.pop('rho', None)
     baseline.update(source['parameters'])
@@ -97,14 +99,13 @@ finally:
             continue
         try:
             data = result['gbflux']['data']
+            labels = validate_flux_species(data, point['input']['NS'])
             fluxes = []
-            for species in data:
+            for label, species in zip(labels, data):
                 values = [float(species[name]) for name in ('Gam/Gam_GB', 'Q/Q_GB', 'Pi/Pi_GB')]
                 if not all(math.isfinite(value) for value in values):
                     raise ValueError('Non-finite TGLF flux')
-                fluxes.append(dict(species=str(species[0]), particle=values[0], heat=values[1], momentum=values[2]))
-            if not fluxes:
-                raise ValueError('No TGLF flux rows')
+                fluxes.append(dict(species=label, particle=values[0], heat=values[1], momentum=values[2]))
             source = prepared[int(key[1:]) - 1][0]
             publish_point(root, record, key, source, result, OMFITtree,
                           baseline=baselines[tuple(source['path'])])

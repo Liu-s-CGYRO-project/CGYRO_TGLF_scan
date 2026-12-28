@@ -99,17 +99,24 @@ def _linked_to_axes(points, name, axes):
     return True
 
 
-def _indexed_scan(case, info, tasks, axes, ky_only):
+def configuration_axes(info, tasks, axes):
+    """Find undeclared grid changes using the same metadata in both browsers."""
     points, choices, errors = _cached_configurations(info, tasks)
     declared = [axis['name'] for axis in axes]
     linked = {link['name'] for axis in axes for link in axis.get('linked', [])}
+    extra = []
     for name in sorted(set(choices) - set(declared)):
         if name in linked and _linked_to_axes(points, name, declared):
             continue
         if len(choices[name]) > 1 or any(name not in values for values in points.values()):
-            axes.append(dict(name=name, values=sorted(choices[name])))
-    return dict(ky_only=ky_only, axes=axes, tasks=tasks, info=info, point_values=points,
-                declared_axes=declared, diagnostics=errors,
+            extra.append(dict(name=name, values=sorted(choices[name])))
+    return points, extra, errors
+
+
+def _indexed_scan(case, info, tasks, axes, ky_only):
+    points, extra, errors = configuration_axes(info, tasks, axes)
+    return dict(ky_only=ky_only, axes=axes + extra, tasks=tasks, info=info, point_values=points,
+                declared_axes=[axis['name'] for axis in axes], diagnostics=errors,
                 path_dimensions=len(info.get('scan_axes', [])), branch=scan_branch(case, info, tasks))
 
 

@@ -274,6 +274,73 @@ class StorageCases(unittest.TestCase):
         self.assertTrue(manifest['scan_complete'])
         self.assertEqual(db_api.run_cases(root), {})
 
+    def test_convergence_publication_keeps_reference_grid_for_plot_and_legacy_read(self):
+        from OMFITlib_compare_convergence import convergence_case_view
+        root, manifest = self.convergence_array(specifications=[(1, .33, 'T', branch, value, .5)
+            for branch, value in (('Base case', 32), ('N_THETA', 48), ('N_ENERGY', 20))])
+        grid = dict(N_ENERGY=20, N_XI=48)
+        for row in manifest['point_table'].values():
+            row['result_info']['convergence_group']['reference_grid'] = dict(grid)
+        reference = manifest['point_table']['p000003']['result_info']['convergence_group']
+        reference.update(role='reference', storage_branch='High resolution', fixed=dict(grid))
+        self.publisher()(root)
+        case = archive_api.catalog_runs(root)['Jet_convergence'][manifest['case_id']]
+        for _, info, rows in archive_api.case_scans(case):
+            self.assertEqual(info['convergence_group']['reference_grid'], grid)
+            for row in rows.values():
+                self.assertEqual(row['result_info']['convergence_group']['reference_grid'], grid)
+        def assert_reference():
+            view, selected, metadata, issues = convergence_case_view(case)
+            self.assertEqual(issues, [])
+            token = next(iter(selected))
+            ref = metadata[token]['reference']
+            self.assertEqual(ref['grid'], grid)
+            self.assertEqual(view[ref['key']][20]['lin'][.5], case['High resolution']['20']['lin']['0.5'])
+        assert_reference()
+        for _, info, rows in archive_api.case_scans(case):
+            info['convergence_group'].pop('reference_grid', None)
+            for row in rows.values():
+                row['result_info']['convergence_group'].pop('reference_grid', None)
+        assert_reference()  # Previous releases still retained the actual dedicated reference grid.
+        ref_row = next(iter(case['__SCANS__']['High resolution']['tasks'].values()))
+        ref_row['run_token'] = 'unrelated'
+        _, selected, metadata, _ = convergence_case_view(case)
+        self.assertNotIn('reference', metadata[next(iter(selected))])
+
+    def test_cancelled_inputs_stay_selectable_after_partial_or_empty_publication(self):
+        from OMFITlib_cgyro_results import _run_options
+        for grouped in (True, False):
+            for all_cancelled in (True, False):
+                token = 'test_{}_{}'.format(grouped, all_cancelled)
+                root, manifest = self.convergence_array(token, specifications=[
+                    (1, .33, 'T', 'N_THETA', 48, ky) for ky in (.5, .6)])
+                skipped = manifest['points'][0 if all_cancelled else 1:]
+                manifest.update(convergence_batch=grouped, status='cancelled', skipped_points=skipped,
+                                loaded_points=[] if all_cancelled else ['p000001'],
+                                skipped_reasons={p: 'No time samples' for p in skipped}, failed_points=skipped)
+                for p in skipped:
+                    path = self.base / (token + p + '.zip')
+                    original = Path(root['Cases']['case'][p].filename) / 'input.cgyro'
+                    with zipfile.ZipFile(path, 'w') as z:
+                        z.write(original, 'input.cgyro')
+                    root['Cases']['case'][p] = {'zip': OMFITpath(path)}
+                self.publisher()(root)
+                records, options = _run_options({'CGYRO_scan': root})
+                key = 'version:' + token
+                self.assertIn(key, options.values())
+                self.assertIn('已跳过的点', next(label for label, choice in options.items() if choice == key))
+                self.assertNotIn('tasks', records[key])
+                entry = index_api.find_record(root, key)
+                self.assertEqual(set(entry['resume_tasks']), set(skipped))
+                for point in skipped:
+                    binding = index_api.select_result(root, entry, point)
+                    self.assertEqual(continuation.resume_source(root, key, point, binding=binding)['mode'], 'fresh')
+                if not all_cancelled:
+                    db_api.run_records(root)[token]['retired_points'] = {point: {} for point in skipped}
+                    self.assertNotIn(key, _run_options({'CGYRO_scan': root})[0])
+                    with self.assertRaisesRegex(ValueError, 'no longer available'):
+                        index_api.find_record(root, key)
+
     def test_partial_convergence_array_keeps_other_scans_and_empty_group_incomplete(self):
         root, manifest = self.convergence_array(specifications=[(1, .33, 'T', branch, value, .5)
             for branch, value in (('Base case', 32), ('N_THETA', 48), ('N_XI', 64))])
@@ -1658,7 +1725,7 @@ class StorageCases(unittest.TestCase):
         path = REPO / 'CGYRO_TGLF_scan/LIB/OMFITlib_project.py'
         project_class = next(node for node in ast.parse(path.read_text(encoding='utf-8')).body
                              if isinstance(node, ast.ClassDef) and node.name == 'ProjectActions')
-        method = next(node for node in project_class.body if isinstance(node, ast.FunctionDef) and node.name == 'run_cgyro')
+        method = next(node for node in project_class.body if isinstance(node, ast.FunctionDef) and node.name == '_run_cgyro')
         scope = dict(copy=copy, OrderedDict=OrderedDict, MODULES={'cgyro': ('CGYRO_scan',)},
                      module=lambda root, name: root['CGYRO_scan'],
                      convergence_active=lambda physics: False,
@@ -1687,7 +1754,7 @@ class StorageCases(unittest.TestCase):
                 node['RUN_MANIFEST'] = dict(status='submitted', stop_requested=False)
             def _collect_cgyro_queue(self, automatic=False):
                 return [item['case_id'] for item in plan]
-        scope['run_cgyro'](Harness())
+        scope['_run_cgyro'](Harness(), prepare=False)
         self.assertEqual([call['check_temp_start'] for call in calls], [True, False, False])
         self.assertEqual(node['SETTINGS']['SETUP']['irun'], 0)
         self.assertEqual(node['SETTINGS']['SETUP']['idownsync'], 1)

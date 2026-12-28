@@ -37,7 +37,7 @@ from OMFITlib_tglf_workbench import (PROFILE_PATH, RADII, initialize as initiali
     fully_failed, generation_overrides, input_rows as tglf_rows, plan as tglf_plan)
 from OMFITlib_tglf_multi_data import profile_digest, profile_info, tgyro_input
 from OMFITlib_tglf_parameters import species_signature
-from OMFITlib_tglf_records import radial_thermal_ions, run_records, restore_native_results
+from OMFITlib_tglf_records import legacy_converted_input, radial_thermal_ions, run_records, restore_native_results
 from OMFITlib_transfer_schemes import generate_schemes, scheme_runid
 from OMFITlib_cgyro_parameters import (constant_parameters, initialize_parameters,
     numeric_source, parameter_catalog)
@@ -1397,7 +1397,8 @@ class ProjectActions:
         current = read(self.root, MODULES[destination] + (branch, 'input.tglf'))
         for record in pending_inputs(self.root, destination).values():
             record['status'] = 'superseded'
-        if current is not None and not input_difference(current, incoming):
+        restore_import = destination == 'tglf' and legacy_converted_input(self.root['TGLF_scan'])
+        if current is not None and not restore_import and not input_difference(current, incoming):
             self._tglf_message('已选用此 TGLF 输入，参数内容未变化。')
         else:
             self.install_tglf(incoming, title, destination)
@@ -1405,6 +1406,8 @@ class ProjectActions:
             child = module(self.root, 'tglf')
             child.pop('_input_ion_types', None)
             if source_path:
+                self.settings.pop('tglf_import_source', None)
+                self.settings['tglf_file'] = ''
                 row = next((r for r in tglf_rows(self.root) if tuple(r['path']) == tuple(source_path)), {})
                 ions = (radial_thermal_ions(self.root['TGLF_scan'], incoming) if row.get('group', '') == 'radial'
                         else row.get('thermal_ions', []))

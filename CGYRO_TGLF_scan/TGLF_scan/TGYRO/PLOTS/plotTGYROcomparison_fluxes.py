@@ -1,9 +1,9 @@
 # -*-Python-*-
 # Created by thomek at 27 Sep 2016  16:43
 
-import matplotlib.patches as mpatches
+from builtins import all, enumerate, int, len, range, zip
 
-from OMFITlib_tgyro_plot_selection import plot_iteration
+from OMFITlib_tgyro_plot_selection import plot_iteration, ion_flux_keys, power_exchange_keys
 
 defaultVars(loggb=False, gb=True, nit=None)
 
@@ -28,250 +28,63 @@ for chkey, chtex, chname, mks in zip(
     ['MW/m^2', 'MW/m^2', 'e19m^2/s', 'e19m^2/s', 'J/m^2', 'J/m^2', 'MW', 'MW'],
 ):
 
-    ls = ['-', '--', ':', '-.']
-    th = [2, 2, 3, 3]
     fig, ax = fn.subplots(label=chname)
-
+    channel, species = chkey.split('_')
+    power = channel == 'p'
+    unit_key = chtex.split('_')[0].lstrip('\\') + '_GB'
+    use_gb = gb
+    if power and gb and not all(unit_key in root['RUN_DB'][run]['OUTPUTS']['output'] for run in selections):
+        # Don't combine normalized power with MW on the same axis.
+        use_gb = False
+        printe('S_GB unavailable for at least one run. Showing all power flows in MW.')
+    colors = (cm.rainbow_r(linspace(0, 1, len(selections))) if len(selections) > 5
+              else default_matplotlib_line_cycle)
     for i, run in enumerate(scratch['plot_runids']):
-        j = i - int(4 * floor(i / 4))
-        input = root['RUN_DB'][run]['PROFILES_GEN']['input.gacode']
-        input_tgyro = root['RUN_DB'][run]['INPUTS']['input.tgyro']
-        output = root['RUN_DB'][run]['OUTPUTS']['output']
+        record = root['RUN_DB'][run]
+        output = record['OUTPUTS']['output']
+        input_tgyro = record['INPUTS']['input.tgyro']
+        ions = record['PROFILES_GEN']['input.gacode']['IONS']
+        step = selections[run]
+        run_label = f'{run} (it {step})'
+        rho = output['rho'][step, :]
+        scale = 1.0
+        if power and use_gb:
+            scale = 1 / output[unit_key][step, :]
+        elif not power and not use_gb:
+            scale = output[unit_key][step, :]
 
-        nit = selections[run]
-        run_label = f'{run} (it {nit})'
-        component_key = chkey + '1' if chkey.endswith('_i') else chkey
-        if len(scratch['plot_runids']) > 5:
-            c = cm.rainbow_r(linspace(0, 1, len(scratch['plot_runids'])))
+        def draw_component(key, caption, style, width=1):
+            ax.plot(rho, output[key][step, :] * scale, color=colors[i],
+                    linestyle=style, linewidth=width, label=f'{run_label} {caption}')
+
+        if power:
+            exchange, work = power_exchange_keys(species)
+            draw_component(chkey + '_tot', f'Total({species})', '-')
+            draw_component(chkey + '_aux', f'Aux({species})', '--')
+            draw_component(exchange, f'Col Exc({species})', ':', 2)
+            draw_component(work, f'Tur Exc({species})', '-.', 2)
+            continue
+        if chkey not in ('pflux_i', 'mflux_e'):
+            total = 'mflux' if chkey == 'mflux_i' else chkey
+            draw_component(total + '_tot', 'Total', '-')
+            draw_component(total + '_target', 'target', '-.')
+        if species == 'e':
+            draw_component(chkey + '_tur', 'Turb(e)', '--', 2)
+            draw_component(chkey + '_neo', 'Neo(e)', ':', 2)
         else:
-            c = default_matplotlib_line_cycle
+            for s in range(1, int(input_tgyro['LOC_N_ION']) + 1):
+                if not input_tgyro['TGYRO_THERM_FLAG{}'.format(s)]:
+                    continue
+                name = ions[s][0]
+                turbulent, neoclassical = ion_flux_keys(output, channel, s)
+                draw_component(turbulent, f'Turb({name})', '--', 2)
+                draw_component(neoclassical, f'Neo({name})', ':', 2)
 
-        if gb:
-            if chkey == 'p_e' or chkey == 'p_i':
-                try:
-                    scale = 1 / output['{}_GB'.format(chtex.split('_')[0].split('\\')[-1])][nit, :]
-                except KeyError:
-                    scale = np.ones(output['rho'].shape[1])
-                    printe('{}'.format(chkey) + '_GB is not presently available in this copy of gacode. Using MKS units')
-            else:
-                scale = np.ones(output['rho'].shape[1])
-        else:
-            if chkey == 'p_e' or chkey == 'p_i':
-                scale = np.ones(output['rho'].shape[1])
-            else:
-                scale = output['{}_GB'.format(chtex.split('_')[0].split('\\')[-1])][nit, :]
-
-        if chkey != 'p_i' and chkey != 'p_e':  # Normal power flow plots
-
-            if chkey == 'mflux_i':
-                tot_key = 'mflux_tot'
-                target_key = 'mflux_target'
-                ax.plot(output['rho'][nit, :], output[tot_key][nit, :] * scale, color=c[i], linestyle='-', label=run_label, linewidth=1)
-            elif chkey != 'pflux_i' and chkey != 'mflux_e':
-                tot_key = '{}_tot'.format(chkey)
-                target_key = '{}_target'.format(chkey)
-                ax.plot(output['rho'][nit, :], output[tot_key][nit, :] * scale, color=c[i], linestyle='-', label=run_label, linewidth=1)
-            else:
-                ax.plot(
-                    output['rho'][nit, :],
-                    output['{}_tur'.format(component_key)][nit, :] * scale,
-                    color=c[i],
-                    linestyle='--',
-                    label=run_label,
-                    linewidth=2,
-                )
-
-            if chkey in ('eflux_e', 'pflux_e', 'mflux_e'):
-                slab = 'e'
-            else:
-                # Primary ion name
-                slab = input['IONS'][1][0]  # this assumes that the ion order/number isnt changing
-
-            if chkey not in ('pflux_i', 'mflux_e'):
-                ax.plot(output['rho'][nit], output[target_key][nit] * scale, ls='-.', color=c[i], label=f'{run_label} target')
-            if i == (len(scratch['plot_runids']) - 1):
-                if chkey != 'pflux_i' and chkey != 'mflux_e':
-                    ax.plot(output['rho'][nit, :], output[tot_key][nit, :] * scale, linestyle='', label='Fluxes')  # Legend Label
-                    ax.plot(
-                        output['rho'][nit, :], output[tot_key][nit, :] * scale, color=c[i], linestyle='-', label='Total', linewidth=1
-                    )  # All total fluxes
-                ax.plot(
-                    output['rho'][nit, :],
-                    output['{}_tur'.format(component_key)][nit, :] * scale,
-                    color=c[i],
-                    linestyle='--',
-                    label='Tur({})'.format(slab),
-                    linewidth=2,
-                )
-                ax.plot(
-                    output['rho'][nit, :],
-                    output['{}_neo'.format(component_key)][nit, :] * scale,
-                    color=c[i],
-                    linestyle=':',
-                    label='Neo({})'.format(slab),
-                    linewidth=2,
-                )
-            else:
-                ax.plot(output['rho'][nit, :], output['{}_tur'.format(component_key)][nit, :] * scale, color=c[i], linestyle='--', linewidth=2)
-                ax.plot(output['rho'][nit, :], output['{}_neo'.format(component_key)][nit, :] * scale, color=c[i], linestyle=':', linewidth=2)
-
-            if chkey == 'eflux_i' or chkey == 'pflux_i' or chkey == 'mflux_i':  # Plot other ions turb and neo fluxes
-                for s in range(2, input_tgyro['LOC_N_ION'] + 1):
-                    for fmt in ['{}_tur{}', '{}_i{}_tur']:
-                        if '{}_tur{}'.format(chkey, s) not in output:
-                            continue
-                        if input_tgyro['TGYRO_THERM_FLAG{}'.format(s)]:
-                            slab = input['IONS'][s][0]
-                            ax.plot(
-                                output['rho'][nit, :],
-                                output['{}_tur{}'.format(chkey, s)][nit, :] * scale,
-                                linewidth=2,
-                                color=c[i],
-                                linestyle='--',
-                            )
-                            ax.plot(
-                                output['rho'][nit, :],
-                                output['{}_neo{}'.format(chkey, s)][nit, :] * scale,
-                                linewidth=2,
-                                color=c[i],
-                                linestyle=':',
-                            )
-                        if i == (len(scratch['plot_runids']) - 1) and s == 2:
-                            ax.plot(
-                                output['rho'][nit, :],
-                                output['{}_tur{}'.format(chkey, s)][nit, :] * scale,
-                                label='Turb({})'.format(slab),
-                                linewidth=4,
-                                color=c[i],
-                                linestyle='--',
-                            )
-                            ax.plot(
-                                output['rho'][nit, :],
-                                output['{}_neo{}'.format(chkey, s)][nit, :] * scale,
-                                label='Neo({})'.format(slab),
-                                linewidth=4,
-                                color=c[i],
-                                linestyle=':',
-                            )
-
-        elif chkey == 'p_e':  # Electron power flow plot
-            ax.plot(
-                output['rho'][nit, :], output['{}_tot'.format(chkey)][nit, :] * scale, label=run_label, color=c[i], linestyle='-', linewidth=1
-            )
-            if i != (len(scratch['plot_runids']) - 1):
-                ax.plot(output['rho'][nit, :], output['{}_aux'.format(chkey)][nit, :] * scale, color=c[i], linestyle='--', linewidth=1)
-                ax.plot(
-                    output['rho'][nit, :],
-                    output['{}_exch[-]'.format(chkey.split('_')[0].split('\\')[-1])][nit, :] * scale,
-                    color=c[i],
-                    linestyle=':',
-                    linewidth=2,
-                )
-                ax.plot(
-                    output['rho'][nit, :],
-                    output['{}_expwd[-]'.format(chkey.split('_')[0].split('\\')[-1])][nit, :] * scale,
-                    color=c[i],
-                    linestyle='-.',
-                    linewidth=2,
-                )
-            else:
-                ax.plot(
-                    output['rho'][nit, :],
-                    output['{}_tot'.format(chkey)][nit, :] * scale,
-                    label='Total({})'.format(slab),
-                    color=c[i],
-                    linestyle='-',
-                    linewidth=1,
-                )
-                ax.plot(
-                    output['rho'][nit, :],
-                    output['{}_aux'.format(chkey)][nit, :] * scale,
-                    label='Aux({})'.format(slab),
-                    color=c[i],
-                    linestyle='--',
-                    linewidth=1,
-                )
-                ax.plot(
-                    output['rho'][nit, :],
-                    output['{}_exch[-]'.format(chkey.split('_')[0].split('\\')[-1])][nit, :] * scale,
-                    label='Col Exc({})'.format(slab),
-                    color=c[i],
-                    linestyle=':',
-                    linewidth=2,
-                )
-                ax.plot(
-                    output['rho'][nit, :],
-                    output['{}_expwd[-]'.format(chkey.split('_')[0].split('\\')[-1])][nit, :] * scale,
-                    label='Tur Exc({})'.format(slab),
-                    color=c[i],
-                    linestyle='-.',
-                    linewidth=2,
-                )
-
-        elif chkey == 'p_i':  # Ion power flot plot
-            ax.plot(
-                output['rho'][nit, :], output['{}_tot'.format(chkey)][nit, :] * scale, label=run_label, color=c[i], linestyle='-', linewidth=1
-            )
-            if i != (len(scratch['plot_runids']) - 1):
-                ax.plot(output['rho'][nit, :], output['{}_aux'.format(chkey)][nit, :] * scale, color=c[i], linestyle='--', linewidth=1)
-                ax.plot(
-                    output['rho'][nit, :],
-                    output['{}_exch[-]'.format(chkey.split('_')[0].split('\\')[-1])][nit, :] * scale,
-                    color=c[i],
-                    linestyle=':',
-                    linewidth=2,
-                )
-                ax.plot(
-                    output['rho'][nit, :],
-                    output['{}_expwd[-]'.format(chkey.split('_')[0].split('\\')[-1])][nit, :] * scale,
-                    color=c[i],
-                    linestyle='-.',
-                    linewidth=2,
-                )
-            else:
-                ax.plot(
-                    output['rho'][nit, :],
-                    output['{}_tot'.format(chkey)][nit, :] * scale,
-                    label='Total({})'.format(slab),
-                    color=c[i],
-                    linestyle='-',
-                    linewidth=1,
-                )
-                ax.plot(
-                    output['rho'][nit, :],
-                    output['{}_aux'.format(chkey)][nit, :] * scale,
-                    label='Aux({})'.format(slab),
-                    color=c[i],
-                    linestyle='--',
-                    linewidth=1,
-                )
-                ax.plot(
-                    output['rho'][nit, :],
-                    output['{}_exch[-]'.format(chkey.split('_')[0].split('\\')[-1])][nit, :] * scale,
-                    label='Col Exc({})'.format(slab),
-                    color=c[i],
-                    linestyle=':',
-                    linewidth=2,
-                )
-                ax.plot(
-                    output['rho'][nit, :],
-                    output['{}_expwd[-]'.format(chkey.split('_')[0].split('\\')[-1])][nit, :] * scale,
-                    label='Tur Exc({})'.format(slab),
-                    color=c[i],
-                    linestyle='-.',
-                    linewidth=2,
-                )
-
-        ax.set_xlabel('$\\rho$')
-        if gb:
-            ax.set_ylabel('${}$'.format(chtex) + '$/{}$'.format(chtex) + '$_{GB}$')
-            if loggb:
-                ax.set_yscale('symlog')
-        else:
-            ax.set_ylabel('${}({})$'.format(chtex, mks))
-    patch = [mpatches.Patch(alpha=0)]
-    handles, labels = ax.get_legend_handles_labels()
-    handles = patch + handles
-    labels = ['Run IDs'] + labels
-    l = ax.legend(handles, labels, loc='best')
-    l.set_draggable(True)
+    ax.set_xlabel('$\\rho$')
+    if use_gb:
+        ax.set_ylabel('$%s/%s_{GB}$' % (chtex, chtex.split('_')[0]))
+        if loggb:
+            ax.set_yscale('symlog')
+    else:
+        ax.set_ylabel('$%s$ (%s)' % (chtex, mks))
+    ax.legend(loc='best').set_draggable(True)

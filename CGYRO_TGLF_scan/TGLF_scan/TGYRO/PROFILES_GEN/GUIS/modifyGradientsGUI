@@ -10,6 +10,8 @@ that allows the user to scale gradients of plasma profiles at the core in input.
 """
 
 
+from OMFITlib_gui_api import task_action
+
 OMFITx.TitleGUI('Modify Gradients')
 
 OMFITx.ObjectPicker("root['OUTPUTS']['input.gacode.mod']", objectType=OMFITinputgacode)
@@ -38,5 +40,6 @@ if 'input.gacode.mod' in root['OUTPUTS']:
 
     OMFITx.Button(
         'Write modified  input.gacode file and/or plot profiles',
-        lambda: root['SCRIPTS']['modify_gradients'].run(inp=root['OUTPUTS']['input.gacode.mod']),
+        lambda: task_action(root['SCRIPTS']['modify_gradients'], inp=root['OUTPUTS']['input.gacode.mod']),
+        updateGUI=True,
     )

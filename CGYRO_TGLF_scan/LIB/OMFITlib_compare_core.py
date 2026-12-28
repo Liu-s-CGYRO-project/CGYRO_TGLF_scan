@@ -39,14 +39,12 @@ from OMFITlib_compare_state import (
     STYLE_DEFAULTS,
 )
 from numpy import (
-    allclose,
     array,
     interp,
     linspace,
     log10,
     sqrt,
     unique,
-    zeros,
 )
 
 
@@ -266,38 +264,38 @@ def normalize_if_needed(datadir, ky_val, omega_val, gamma_val, normalize_main_io
     if not normalize_main_ion:
         return ky_val, omega_val, gamma_val
     if not hasattr(datadir, 'get') or 'input.cgyro.gen' not in datadir:
-        return ky_val, omega_val, gamma_val
+        raise ValueError('Main-ion normalization requires input.cgyro.gen')
+    inp = datadir['input.cgyro.gen']
+    ns = int(inp['N_SPECIES'])
+    adiabatic = int(inp.get('AE_FLAG', 0))
+    if ns < 1 or adiabatic not in (0, 1):
+        raise ValueError('Invalid N_SPECIES or AE_FLAG for main-ion normalization')
 
-    try:
-        inp = datadir['input.cgyro.gen']
-        ns = int(inp.get('N_SPECIES', 1))
-    except Exception:
-        return ky_val, omega_val, gamma_val
-
-    max_dens = -1
-    main_ion_idx = -1
-    for k in range(1, ns):
-        try:
-            dens = inp.get(f'DENS_{k}', 0)
-        except Exception:
-            dens = 0
-        if dens > max_dens:
-            max_dens = dens
-            main_ion_idx = k
-
-    if main_ion_idx == -1:
-        return ky_val, omega_val, gamma_val
-
-    try:
-        z_main = inp.get(f'Z_{main_ion_idx}', 1.0)
-        mass_main = inp.get(f'MASS_{main_ion_idx}', 1.0)
-        ky_val = ky_val * sqrt(mass_main / 1.0) / z_main
-        omega_val = omega_val * sqrt(mass_main / 1.0)
-        gamma_val = gamma_val * sqrt(mass_main / 1.0)
-    except Exception:
-        return ky_val, omega_val, gamma_val
-
-    return ky_val, omega_val, gamma_val
+    # Adiabatic electrons are not counted in N_SPECIES. Identify the kinetic
+    # electron by charge when present, regardless of its position. Legacy
+    # kinetic cards may omit the final electron's fields.
+    main = None
+    for k in range(1, ns + 1):
+        if not adiabatic and k == ns and f'Z_{k}' not in inp:
+            continue
+        charge = float(inp[f'Z_{k}'])
+        if not np.isfinite(charge):
+            raise ValueError(f'Invalid Z_{k} for main-ion normalization')
+        if charge <= 0:
+            continue
+        density = float(inp[f'DENS_{k}'])
+        if not np.isfinite(density) or density < 0:
+            raise ValueError(f'Invalid DENS_{k} for main-ion normalization')
+        if density > 0 and (main is None or density > main[0]):
+            main = density, k, charge
+    if main is None:
+        raise ValueError('No positive-density ion for main-ion normalization')
+    _, index, charge = main
+    mass = float(inp[f'MASS_{index}'])
+    if not np.isfinite(mass) or mass <= 0:
+        raise ValueError(f'Invalid MASS_{index} for main-ion normalization')
+    scale = sqrt(mass)
+    return ky_val * scale / charge, omega_val * scale, gamma_val * scale
 
 
 def _get_mapping_item(mapping, key):
@@ -735,18 +733,21 @@ def build_surface_from_curves(spectra_curves):
         return None, None, None, None
 
     spectra_curves = sorted(spectra_curves, key=lambda x: x['varying_val'])
-    ky_base = spectra_curves[0]['ky']
+    # Use every sampled coordinate, independently of the first curve's span.
+    # Values outside each individual curve's support must stay missing.
+    ky_base = unique(np.concatenate([sc['ky'] for sc in spectra_curves]))
     var_axis = array([sc['varying_val'] for sc in spectra_curves], dtype=float)
-    z_omega = zeros((len(spectra_curves), len(ky_base)))
-    z_gamma = zeros((len(spectra_curves), len(ky_base)))
+    z_omega = np.full((len(spectra_curves), len(ky_base)), np.nan)
+    z_gamma = np.full_like(z_omega, np.nan)
 
     for i, sc in enumerate(spectra_curves):
-        if len(sc['ky']) == len(ky_base) and allclose(sc['ky'], ky_base):
-            z_omega[i, :] = sc['omega']
-            z_gamma[i, :] = sc['gamma']
-        else:
-            z_omega[i, :] = interp(ky_base, sc['ky'], sc['omega'])
-            z_gamma[i, :] = interp(ky_base, sc['ky'], sc['gamma'])
+        ky = np.asarray(sc['ky'], dtype=float)
+        if not len(ky):
+            continue
+        if not np.all(np.isfinite(ky)) or np.any(np.diff(ky) <= 0):
+            raise ValueError('TGLF surface requires strictly increasing, finite ky coordinates')
+        z_omega[i, :] = interp(ky_base, ky, sc['omega'], left=np.nan, right=np.nan)
+        z_gamma[i, :] = interp(ky_base, ky, sc['gamma'], left=np.nan, right=np.nan)
 
     return ky_base, var_axis, z_omega, z_gamma
 

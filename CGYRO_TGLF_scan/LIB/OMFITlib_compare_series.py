@@ -305,6 +305,9 @@ def collect_cgyro_curves(k, v, runid, run_db, cgyro_selected_paras, root, ctx):
                 'para': meta.get('axis', para),
                 'value': value,
                 'scan_key': meta.get('scan_key', str(para)),
+                # Linked parameters vary with the selected axis and must not
+                # turn each point into a different fixed-parameter slice.
+                'fixed': dict(meta.get('fixed', {})),
                 'coordinates': coordinates,
                 'ky': ky,
                 'omega': omega,

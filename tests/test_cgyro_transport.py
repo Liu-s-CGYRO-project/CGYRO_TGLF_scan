@@ -100,6 +100,22 @@ class ExternalTests(unittest.TestCase):
         external.register(self.module, self.path, replace=key)
         external.open_reference(self.module, key)
 
+    def test_new_binary_requires_refresh_and_cannot_redirect_open_reader(self):
+        binary = self.path / 'bin.cgyro.ky_flux'
+        values = np.fromfile(binary, dtype='float64')
+        np.savetxt(self.path / 'out.cgyro.ky_flux', values)
+        binary.unlink()
+        key = external.register(self.module, self.path)
+        saved = json.loads(json.dumps(self.module))
+        reader = external.open_reference(saved, key)
+        np.testing.assert_allclose(reader.flux()[0], 23.)
+        (values * 10).tofile(binary)
+        np.testing.assert_allclose(reader.flux()[0], 23.)
+        with self.assertRaisesRegex(ValueError, '刷新'):
+            external.open_reference(saved, key)
+        external.register(saved, self.path, replace=key)
+        np.testing.assert_allclose(external.open_reference(saved, key).flux()[0], 230.)
+
     def test_linear_and_empty_directories_are_not_nonlinear_cases(self):
         write_case(self.path, nonlinear=0, ky=[.1])
         with self.assertRaisesRegex(ValueError, 'NONLINEAR_FLAG'):

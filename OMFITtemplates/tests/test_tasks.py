@@ -353,6 +353,7 @@ class TaskLifecycleTest(unittest.TestCase):
                 event = outcome(app.tasks)
                 self.assertEqual(app.tasks.accept(event), (True, False))
 
+    @patch('OMFITlib_template_manager_ui.verify_installation', new=Path)
     def test_manager_switch_abort_restores_old_module_and_cancels_reopen(self):
         parent = SimpleNamespace(after=Mock(return_value='reopen'), after_cancel=Mock())
         app = SimpleNamespace(cancel=threading.Event(), _save_preferences=Mock(),
@@ -362,6 +363,7 @@ class TaskLifecycleTest(unittest.TestCase):
         parent.after_cancel.assert_called_once_with('reopen')
         app.session.restore_manager.assert_called_once_with(app.session.replace_manager.return_value)
 
+    @patch('OMFITlib_template_manager_ui.verify_installation', new=Path)
     def test_manager_reopen_abort_restores_old_module(self):
         parent = SimpleNamespace(after=Mock(return_value='reopen'), after_cancel=Mock())
         app = SimpleNamespace(cancel=threading.Event(), _save_preferences=Mock(),
@@ -373,6 +375,7 @@ class TaskLifecycleTest(unittest.TestCase):
             callback()
         app.session.restore_manager.assert_called_once_with(app.session.replace_manager.return_value)
 
+    @patch('OMFITlib_template_manager_ui.verify_installation', new=Path)
     def test_rollback_attempts_restore_even_if_callback_cancellation_fails(self):
         parent = SimpleNamespace(after=Mock(return_value='reopen'), after_cancel=Mock(side_effect=OSError('destroyed')))
         abort = KeyboardInterrupt()

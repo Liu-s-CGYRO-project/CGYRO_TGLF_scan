@@ -96,6 +96,7 @@ class RefreshBoundaryTests(unittest.TestCase):
         self.assertEqual(self.tree_events, [])
 
     def test_result_selection_rebuilds_only_browser_without_opening_results(self):
+        self.host.tree['CGYRO_scan'] = {'RUN_DB': {}}
         view = results_ui._view_settings(self.host.tree)
         view['run_token'] = 'scan-a'
         options = OrderedDict([('Scan A', 'scan-a'), ('Scan B', 'scan-b')])

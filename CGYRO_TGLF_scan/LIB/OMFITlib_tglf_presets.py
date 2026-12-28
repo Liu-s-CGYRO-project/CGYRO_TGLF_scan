@@ -88,10 +88,16 @@ def tgyro_revision_choice(settings, tgyro, card=None):
     state = settings.get('TGLF_PAPER_PRESET', {}) if card is None else _preset_state(settings, card)
     if card is not None:
         settings['TGLF_PAPER_PRESET'] = copy.deepcopy(state)
-    if revision == 0 and settings.get('PHYSICS', {}).get('Customized_TGLF_input', False):
+    if revision == 0:
+        # The last window's scenario switch does not belong to a reloaded card.
+        # Respect an explicit return to numeric revision 0 on this very card.
+        if state.get('chosen', None) == 'input' and not state.get('applied', {}):
+            return revision
         applied = state.get('applied', {})
         for name, (label, values) in PAPER_PRESETS.items():
             if _matches(applied if card is None else card, name):
+                if card is not None:
+                    settings.setdefault('PHYSICS', {})['Customized_TGLF_input'] = True
                 if card is not None and not state:
                     # Legacy cases did not store per-card provenance. Recognize
                     # their actual switches, without borrowing another case's

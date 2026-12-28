@@ -49,6 +49,61 @@ def fixture(empty=False):
 
 
 class ResultMetadataTests(unittest.TestCase):
+    def test_fixed_grid_switch_keeps_the_table_and_plot_on_the_same_owner(self):
+        archive = test_cgyro_storage.archive_api
+        root = fixture()
+        case = root['CGYRO_scan']['RUN_DB']['Jet']['nr=1_rho=0.33']
+        scan = case['__SCANS__']['N_THETA']
+        scan['tasks']['p000001']['input_parameters'] = dict(N_THETA=16, N_RADIAL=24, KY=.1)
+        other = copy.deepcopy(case)
+        extra = other['__SCANS__']['N_THETA']
+        extra['tasks']['p000001']['input_parameters']['N_RADIAL'] = 32
+        other['N_THETA']['16']['lin']['0.1']['__RESULT_REF__'] = 'b' * 64
+        archive.store_scan(case, other, extra['info'], extra['tasks'])
+        view = browser._view_settings(root)
+        with self.assertRaisesRegex(ValueError, '固定网格'):
+            browser.result_grid(root)
+        def read(root, entry, row):
+            gamma = {24: 9., 32: 2.}[row['input_parameters']['N_RADIAL']]
+            return dict(n_time=2, t=[0., 1.], freq=dict(omega=[[1., 1.]], gamma=[[gamma, gamma]]))
+        with patch.object(browser, '_result_node', side_effect=read) as reader:
+            ui = UI()
+            browser.ResultBrowser(root, ui).render(title=False)
+            reader.assert_not_called()
+            grids = next(args[1] for args in ui.combos if args[2] == '固定网格')
+            self.assertEqual(len(grids), 2)
+            for label, token in grids.items():
+                expected = 9. if '24' in label else 2.
+                view['fixed_grid'] = token
+                data = browser.result_grid(root)
+                self.assertEqual(data['grid_label'], label)
+                self.assertEqual(data['gamma'].tolist(), [[expected]])
+                self.assertEqual([row['gamma'] for row in data['rows']], [expected])
+            self.assertEqual(reader.call_count, 2)
+
+    def test_unresolved_duplicate_grid_cell_is_not_silently_overwritten(self):
+        root = fixture()
+        tasks = root['CGYRO_scan']['RUN_DB']['Jet']['nr=1_rho=0.33']['__SCANS__']['N_THETA']['tasks']
+        tasks['p000002'] = copy.deepcopy(tasks['p000001'])
+        with patch.object(browser, '_result_node', return_value=dict(
+                n_time=2, t=[0., 1.], freq=dict(omega=[[1., 1.]], gamma=[[2., 2.]]))):
+            with self.assertRaisesRegex(ValueError, '同一绘图坐标'):
+                browser.result_grid(root)
+
+    def test_legacy_short_key_and_fully_qualified_ambiguity(self):
+        root = fixture()
+        db = root['CGYRO_scan']['RUN_DB']
+        case = db['Jet'].pop('nr=1_rho=0.33')
+        db['Jet']['nr=1'] = case
+        _, token, entry, _ = browser.selected_record(root)
+        self.assertEqual(entry['destination'], ['Jet', 'nr=1'])
+        self.assertEqual(set(entry['tasks']), {'p000001'})
+        self.assertEqual(browser.find_record(root['CGYRO_scan'], token)['destination'], ['Jet', 'nr=1'])
+        db['Jet']['nr=1_rho=0.33'] = case
+        db['Jet']['nr=1__rho=0.33__ion=BASE'] = case
+        with self.assertRaisesRegex(ValueError, 'ambiguous'):
+            browser.find_record(root['CGYRO_scan'], 'scan:["Jet","nr=1__rho=0.33__ion=BASE","N_THETA"]')
+
     def test_averages_and_window_follow_each_requested_fraction(self):
         result = dict(n_time=10, t=np.arange(10.), freq=dict(omega=[np.arange(10.)], gamma=[2 * np.arange(10.)]))
         short = browser._frequency_summary(result, .2)

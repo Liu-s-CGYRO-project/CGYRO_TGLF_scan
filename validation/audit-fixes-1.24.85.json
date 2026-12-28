@@ -1,0 +1,1044 @@
+{
+  "project": "1.24.85",
+  "manager": "1.10.41",
+  "baseline": "a018bf379ca9f13b541cc3605e2d7e0f17d1ae67",
+  "date": "2026-12-06",
+  "linux": {
+    "suites": 97,
+    "tests": 1729,
+    "skipped": 1,
+    "by_suite": {
+      "manager_test_cli": {
+        "source": "linux",
+        "tests": 10,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_github": {
+        "source": "linux",
+        "tests": 29,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_incremental": {
+        "source": "linux",
+        "tests": 21,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_linux": {
+        "source": "linux",
+        "tests": 8,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_live": {
+        "source": "linux",
+        "tests": 23,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_manager_startup": {
+        "source": "linux",
+        "tests": 11,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_manager_update": {
+        "source": "linux",
+        "tests": 5,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_proxy": {
+        "source": "linux",
+        "tests": 10,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_tasks": {
+        "source": "linux",
+        "tests": 29,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_templates": {
+        "source": "linux",
+        "tests": 53,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_tgyro_companion": {
+        "source": "linux-recheck",
+        "tests": 6,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_ui": {
+        "source": "linux",
+        "tests": 47,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_versions": {
+        "source": "linux",
+        "tests": 4,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_zip_entry": {
+        "source": "linux",
+        "tests": 4,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_build_project": {
+        "source": "linux",
+        "tests": 7,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro": {
+        "source": "linux",
+        "tests": 34,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_archive_reference": {
+        "source": "linux",
+        "tests": 3,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_browser_update": {
+        "source": "linux",
+        "tests": 22,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_callback_imports": {
+        "source": "linux",
+        "tests": 10,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_collection": {
+        "source": "linux",
+        "tests": 54,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_constant": {
+        "source": "linux",
+        "tests": 17,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_convergence": {
+        "source": "linux-recheck",
+        "tests": 48,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_convergence_submission": {
+        "source": "linux",
+        "tests": 6,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_file_dedup": {
+        "source": "linux",
+        "tests": 16,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_job_recovery": {
+        "source": "linux",
+        "tests": 42,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_ky_only": {
+        "source": "linux",
+        "tests": 9,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_launch": {
+        "source": "linux",
+        "tests": 23,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_parameters": {
+        "source": "linux",
+        "tests": 7,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_point_retention": {
+        "source": "linux",
+        "tests": 7,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_preflight": {
+        "source": "linux",
+        "tests": 6,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_radius_cleanup": {
+        "source": "linux",
+        "tests": 12,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_read_boundaries": {
+        "source": "linux",
+        "tests": 18,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_remote_environment": {
+        "source": "linux",
+        "tests": 4,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_restart_preflight": {
+        "source": "linux",
+        "tests": 7,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_result_identity": {
+        "source": "linux",
+        "tests": 54,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_results_metadata": {
+        "source": "linux-recheck",
+        "tests": 14,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_retention": {
+        "source": "linux",
+        "tests": 22,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_scan_refresh": {
+        "source": "linux",
+        "tests": 12,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_scan_view": {
+        "source": "linux",
+        "tests": 8,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_storage": {
+        "source": "linux-recheck",
+        "tests": 98,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_task_cleanup": {
+        "source": "linux",
+        "tests": 19,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_task_manager": {
+        "source": "linux",
+        "tests": 15,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_timing_debug": {
+        "source": "linux",
+        "tests": 5,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 1
+      },
+      "test_cgyro_transport": {
+        "source": "linux",
+        "tests": 15,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_transport_native": {
+        "source": "linux",
+        "tests": 1,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_value_defaults": {
+        "source": "linux",
+        "tests": 7,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_wait": {
+        "source": "linux",
+        "tests": 11,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_wait_ui": {
+        "source": "linux",
+        "tests": 6,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_checkpoint_resources": {
+        "source": "linux",
+        "tests": 12,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_compare": {
+        "source": "linux-recheck",
+        "tests": 59,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_compare_case_selection": {
+        "source": "linux",
+        "tests": 9,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_compare_convergence": {
+        "source": "linux",
+        "tests": 30,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_convergence_plotting": {
+        "source": "linux",
+        "tests": 19,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_convergence_ratio": {
+        "source": "linux",
+        "tests": 7,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_convergence_render": {
+        "source": "linux",
+        "tests": 19,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_execution_audit": {
+        "source": "linux",
+        "tests": 12,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_file_menu_patch": {
+        "source": "linux",
+        "tests": 6,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_font_ui_boundaries": {
+        "source": "linux",
+        "tests": 7,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_gui_font_performance": {
+        "source": "linux",
+        "tests": 12,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_gui_open_native": {
+        "source": "linux",
+        "tests": 8,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_gui_refresh": {
+        "source": "linux",
+        "tests": 17,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_gui_refresh_controls": {
+        "source": "linux",
+        "tests": 18,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_gui_refresh_native": {
+        "source": "linux",
+        "tests": 34,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_gui_tab_pages": {
+        "source": "linux",
+        "tests": 27,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_maintainability_ui": {
+        "source": "linux",
+        "tests": 27,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_maintenance_tools": {
+        "source": "linux-recheck",
+        "tests": 14,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_native_mapping": {
+        "source": "linux",
+        "tests": 82,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_plot_request_cache": {
+        "source": "linux",
+        "tests": 5,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_plot_window": {
+        "source": "linux",
+        "tests": 5,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_project": {
+        "source": "linux-recheck",
+        "tests": 47,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_project_history": {
+        "source": "linux",
+        "tests": 14,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_project_runtime": {
+        "source": "linux",
+        "tests": 12,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_pygacode_hiprec_repair": {
+        "source": "linux",
+        "tests": 15,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_refresh_boundaries": {
+        "source": "linux",
+        "tests": 20,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_regression_runner": {
+        "source": "linux",
+        "tests": 12,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_runtime_boundaries": {
+        "source": "linux",
+        "tests": 2,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_runtime_persistence": {
+        "source": "linux",
+        "tests": 11,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_server_capabilities": {
+        "source": "linux",
+        "tests": 34,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_source_escapes": {
+        "source": "linux",
+        "tests": 2,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_task_call_boundaries": {
+        "source": "linux",
+        "tests": 2,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_template_manager_entry": {
+        "source": "linux",
+        "tests": 4,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_tglf_legacy_ui": {
+        "source": "linux",
+        "tests": 8,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_tglf_multi": {
+        "source": "linux",
+        "tests": 28,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_tglf_native_storage": {
+        "source": "linux-recheck",
+        "tests": 32,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_tglf_parameters": {
+        "source": "linux-recheck",
+        "tests": 49,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_tgyro_features": {
+        "source": "linux-recheck",
+        "tests": 23,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_tgyro_gui_native": {
+        "source": "linux",
+        "tests": 1,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_tgyro_updater": {
+        "source": "linux-recheck",
+        "tests": 1,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_tk_callbacks": {
+        "source": "linux",
+        "tests": 12,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_tool_entrypoints": {
+        "source": "linux",
+        "tests": 9,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_transfer_gui_boundaries": {
+        "source": "linux",
+        "tests": 4,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_transfer_jet_fuel": {
+        "source": "linux",
+        "tests": 9,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_transfer_local_conversion": {
+        "source": "linux",
+        "tests": 3,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_transfer_refresh_native": {
+        "source": "linux",
+        "tests": 3,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_transfer_schemes": {
+        "source": "linux",
+        "tests": 21,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_workbench_navigation": {
+        "source": "linux",
+        "tests": 9,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_omfit_file_menu": {
+        "source": "linux-menu",
+        "tests": 14,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "windows": {
+    "suites": 22,
+    "tests": 315,
+    "skipped": 0,
+    "by_suite": {
+      "manager_test_tasks": {
+        "source": "tgyro-win",
+        "tests": 29,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_refresh_boundaries": {
+        "source": "tgyro-win",
+        "tests": 20,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_task_call_boundaries": {
+        "source": "tgyro-win",
+        "tests": 2,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_tgyro_features": {
+        "source": "native-win",
+        "tests": 23,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_tgyro_gui_native": {
+        "source": "native-win",
+        "tests": 1,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_incremental": {
+        "source": "manager-win-recheck",
+        "tests": 21,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_live": {
+        "source": "manager-win-recheck",
+        "tests": 23,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_manager_startup": {
+        "source": "manager-win-recheck",
+        "tests": 11,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_manager_update": {
+        "source": "manager-win-recheck",
+        "tests": 5,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_tgyro_companion": {
+        "source": "native-win",
+        "tests": 6,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_ui": {
+        "source": "manager-win-recheck",
+        "tests": 47,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "manager_test_versions": {
+        "source": "manager-win-recheck",
+        "tests": 4,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_build_project": {
+        "source": "manager-win-recheck",
+        "tests": 7,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_cgyro_timing_debug": {
+        "source": "manager-win-recheck",
+        "tests": 9,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_font_ui_boundaries": {
+        "source": "manager-win-recheck",
+        "tests": 7,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_gui_font_performance": {
+        "source": "manager-win-recheck",
+        "tests": 12,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_gui_open_native": {
+        "source": "native-win",
+        "tests": 8,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_gui_refresh_native": {
+        "source": "native-win",
+        "tests": 34,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_gui_tab_pages": {
+        "source": "native-win",
+        "tests": 27,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_template_manager_entry": {
+        "source": "manager-win-recheck",
+        "tests": 4,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_tgyro_updater": {
+        "source": "manager-win-recheck",
+        "tests": 1,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "test_maintenance_tools": {
+        "source": "native-win",
+        "tests": 14,
+        "passed": true,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "verification": {
+    "python39_syntax_files": 387,
+    "project_files": 449,
+    "calculation_files": 0,
+    "unchanged_static_diagnostics": 6,
+    "real_template_stock_and_custom_loader_apply_undo": true,
+    "template_companion_checked_against": "1.24.84 stock load_remote and a custom task in an adapter tree"
+  },
+  "notes": [
+    "Latest result per suite, not the first attempt. Linux File menu used the Taiyuan source snapshot because the workspace omfit_gui.py cannot parse.",
+    "Linux lacked gfortran. The full timer suite including four compiled cases passed on Windows.",
+    "The first Linux review found a temporary directory race during a repository traversal and a CRLF fixture error; both passed on targeted recheck after the temporary work finished and the fixture was corrected.",
+    "Windows hard-link checks required a host run. UI suites that need omfit_python.py were run with the complete OMFIT source instead of the limited File menu snapshot.",
+    "The aggregate excludes separate feature-specific Windows runs. No remote scheduler or scientific solver was used."
+  ],
+  "release_asset_sha256": {
+    "verified-1.24.85": {
+      "CGYRO_TGLF_scan_code_only_1.24.85.zip": "a4d01d4f3117e2841197c52a10636efab6bb66b794fc7db544f540aadc954aa5",
+      "omfit-deploy.py": "00121223c1d090d81f09df975e2a6c1204b2f0a10f39ee4f758444ac1d33cbe0",
+      "omfit-maintain-1.24.85.py": "8dc4976e06930daecb94e334f9c350670821da5421d8d9e05bf938fbb0f2cefd",
+      "omfit-manager-bootstrap.py": "056dbb24daa42f4b4a1410c853a8b3ebfd651c81d2299293e6865a3bd5356c98",
+      "omfit-tgyro-update-1.24.85.py": "250fe04bc965d13db29f55106dc8a8d4b2e4368c2fc01ba906f2041c3aeb28ad",
+      "omfit-update-1.24.85.py": "b802755fa7efe86b88f8ab0a52a0cb9aef5e210ffa4fbcd8fb952b930717da2d",
+      "project_SHA256SUMS.json": "4e9667e0262f6c145dbafa6fc8da9b307f9db36d382e1b8217aad0d71a267741",
+      "remove_cgyro_timing_debug.py": "30eb188d27417c83183b7ec43538cbf52e8be58149d9b86d3246ca645aa9a87a",
+      "repair_cgyro_save_paths.py": "3bb7b26405f29108e5f6c4d6c0a4b54e54fe1c287453955b9e742a8e33eeff8b",
+      "tdxy-liu__cgyro-tglf__1.24.85.omfittpl.zip": "a957fffa235e200fa7d2caec0924a3c5186d8812f04a96fa32813a4d884f4e30"
+    },
+    "release-manager-1.10.41": {
+      "manager_SHA256SUMS.json": "886ff4711c6a1569ebcb1f52c352b5b874bc110d76cdea21a4c2097860fc54f3",
+      "omfit-file-012452fc4ba53d52d43f539097cec5c9c558d521e7f328eb31b14268ed1a541e.gz": "d2d050282c445312fb77da9642edbff2338a91c239818060554202c5bf471f67",
+      "omfit-file-01495b7f5ca9e8cfa32a1a6851fccfce1568724c1783120eb7263f76a8e0d5f1.gz": "0762722ca912f6c2d2589ab4d62d4bd1898761124be078871a407dfa32b72489",
+      "omfit-file-03955293e1535114f21e1ed99f8e918eeac51efc9853aea1b0523b58f95d3995.gz": "6fe34e69671fe1c16d717de95dc8f3aecaa719b9018b06ee3d0aff56c87e07fc",
+      "omfit-file-0953891bd2859f9eb1e8bdf85f773647687b1a6b0aa618ecd3c3a5f08a9db66e.gz": "084fe9a64453cfa8440588c60d0c8e74265809713257b63259e0bb6403e31ebb",
+      "omfit-file-110f41f79089c65dc55e2eab619fc0176e521c2d64e911414c98d19efb0acaac.gz": "bdd20da52c1b45ccdf17668339851fe0b51c1742313e5793c4ec7959e4dc0e52",
+      "omfit-file-21e1bd02765e70e8951311372a5371c5c5232f8e1a022d000f7034fcd895b7d8.gz": "3826e8e1fbeb218cfb97e5e9f09c0ec28251feb8129510c515c6bfb01de1d128",
+      "omfit-file-283711cf254769fb871b049435f814fa2efac14116786e06552aefa46e223d8d.gz": "4e14d120f869793f2f7e24652950f1d6c75a3d6bb585d9a235b86a6e09892235",
+      "omfit-file-32b20f69e609e626d281c359a236938d3e4af29eb09e4e3369047a616b1fea30.gz": "61800d4a772c3148e0704fedc23b1165c38a57bc696db4dbc056e1613b596bdf",
+      "omfit-file-37060858f2929ffc7d95a0c615297e7aef3121a65696faf777e3595fe093a777.gz": "c3060dd5bf3385b88b1e70ba2d52a6ba4f89cc80a89867482b06fde98468681c",
+      "omfit-file-3a71b80ec0c9d60ddeb4a5a7dd2045c365b34a94b3528b84ffe6e0228f51d534.gz": "3518058e1767917e52892573f548123f38c8e0d03a96767e5075029336f51a09",
+      "omfit-file-3a8eaf898a983741c74acaf2c427eab82c01d0081bbcc0e29b63c9549e5b9b57.gz": "a1c4db3db455859e3329327586bfea345d2ba696cc0872ec44d3cb94fa357de2",
+      "omfit-file-3f4b4675d2ccb6d9418bf576e695b827ff3565cc7afad5f697be49db9008995d.gz": "93b6656e7b48ef03ba305e0e4329d32ef9650116d2855d7e93e79b5b38991f2c",
+      "omfit-file-3f4c27e0524f95d783d867f5832caeae289612f95ef8772eb4065c4f5245b7e4.gz": "fd60c9fd7f0b6eb63321f35537207ee42d00a6d0620a5107cd49713594bb0407",
+      "omfit-file-4360e39da83a4530a87210e6258252a6a2335f6ed4196677561aac2e3caddd2d.gz": "a692c24070afa60fd2e7db040db46ee5be8854f159333ca770cd93ffba4266fc",
+      "omfit-file-4ae183ec0e3ccbc8996e7068b33d9a34633a4dbc71a465436de3bb924aa7d264.gz": "3bf81379fcf8b6b2d28e5e62e060e17cd6abcb6391495210c17bb93dfec66105",
+      "omfit-file-5ab6cee9c1699745095293a626f85de99074d5d6c156ac7387f5629f0a9de5cc.gz": "4e158d5297a76b13264c3c63cab23419130855b726ef035895fce8573b04e652",
+      "omfit-file-5c176eda83ee8fdf57db9b688c6c35d67142c6243362831276640dfbd9581179.gz": "e346a3125bf6d65e1538455dcacffad81601334af5e56fea7c881f5e633e2845",
+      "omfit-file-60e4416962c511e57225d7c6c4c7d9de5eccad315dfcfe29642a72326cabdf08.gz": "089c5047c8d8afcdfa114923cd981bb721a2383e0fca9caadc7748ecec24bce3",
+      "omfit-file-6105268c89bbf1d64c70689d963bf3aa06a461739295213b3236fef1d9501f20.gz": "7b2b7069c0a71bba6797aadeae46878edeeb0a10b079a2e84ac38652d7b20747",
+      "omfit-file-6299f4868c85917fde26c0165c958af01d25d772b57a61786f24259826773a73.gz": "6f867526074bacb68620d975ea9b5943af84429f740c5b80c76374af742ca320",
+      "omfit-file-687d4b6d1f675b1902f470fa395bbdaf8fb9655995aef62af34335db0b884b67.gz": "4b2454fb2414d64803eb68f6d24d1a45768b281a6efcc917c095ec2fe8e2ecc1",
+      "omfit-file-6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2.gz": "23eff2ad7a9bfe6e8d1941e601be67bab47b127dd720d66fca35964a902a1ffe",
+      "omfit-file-6eec7f10cf1fccd8aa4e85cbc99a7f4e8265f68ad753d86265048d9a5065a73b.gz": "602cae625235d898c24aa967ab053c70a7fd7946281efe43f2aa1224191f81bd",
+      "omfit-file-82e9c366c18b3363f7ede25f0eb58b5bfdc4b39c94545bf908e4ea0195b7d4c3.gz": "e4e6bcf99391ccdc268f60f66d2fbe57c2a4c2988e8fac8dc8a8c594b8a9e57a",
+      "omfit-file-8abf4f5ab9a3aa30fdd36ea2d51c53732100eb2a7c61b748b901805ce87580fd.gz": "ce10e26032564709e8d1ae1c584f54ad6e7df1ece23200e2de6491200e2b19f9",
+      "omfit-file-8fb7f1b691c4858ddeba8c5e1e0bce4a3494f79063b4f3ff66a598aee854b7ee.gz": "0377dd31d50e39ded2da257b617deece8471ad9f561430a8fa840a23f5e27045",
+      "omfit-file-adc0df26a8e997fd8539e1ee2552eabd94fb73a80bb40520266fb300d652b815.gz": "29a988633bb6c1f31fa78101252e8e5f900c5e015d02df7a99e42e0c5c0e9c5f",
+      "omfit-file-af079a537ead4f1aaa69990195f052facf2f0fc4d1586b87a583302eac78dee0.gz": "09f3ea180154b55a2f9e33104a2be4247e731d590f4ecc058a34bb721f9eb859",
+      "omfit-file-b778091085dbf5e062c61364a6a19d3a8de05aee8b5ef89dd4e1f14eff59a60e.gz": "1eb731911409e1d55105f9460e60925017812d41d26169dbbdb9548640d3f7ba",
+      "omfit-file-bf8756ba6db72a6a35edf22871dbb3d8ab6570a5c74772e2f182fe67a784199e.gz": "5d4b4c35b181e90a8d39e9146f8c4ccb53a77002428dca23a9df0a0e6da3c10f",
+      "omfit-file-c2455733c469dd64124a6b8627bcbdd21c0e811566007ef73281148266e1c9e0.gz": "af4b30cbd3c1c7466d6d89821159ff03fd103d7f01beca73356fab208fbae7be",
+      "omfit-file-e0f03b2b838bc1720d786fa08d8a7595491c6051a624ad3a0ad4bad68fc503d0.gz": "630aa4a374b7bd410596485602686dda158c712c1f79998b194918fff64ca334",
+      "omfit-file-e1464094daa53a0b0f7ac3803be8de3c830dbdc82488a4b046c8252993e38cd1.gz": "d845fdb5ecacb22e1415a9b7f1d818c907178038897333435770ccbddd30eaaf",
+      "omfit-file-e8b78b07fafcc15272b022d5a655c9b292b56de89b07a450a1e598cf163c6384.gz": "f9a84dd59457244bf1219f69e693de9ddfc55fa208697971fb2b564fb62e5497",
+      "omfit-file-fbfc8b30a8aa8c08d5b379a1bbb89482aa2c2e93da1efb363a4b3024970a705c.gz": "b05831f895d178d4a9d596be7faae21f6ac8f92a0831108597e6c66bba741439",
+      "omfit-file-fc306d0b1858717fa1d6817eb246a2eae7481c8c2583f3a81549025bc8f9eeb6.gz": "0bd331738d940471a21bc3e8d7dd891930a2862b6ed0cef52ba8489cf8ff4a6a",
+      "omfit-manager-1.10.41.files.json": "859a8fe0e0b0bf272d027ed98876b613850c6b99e16460339ede3c63fbc5798f",
+      "omfit-manager-bootstrap.py": "056dbb24daa42f4b4a1410c853a8b3ebfd651c81d2299293e6865a3bd5356c98",
+      "OMFIT_template_manager_1.10.41.omfit.zip": "720322113b6197b492a78adcac0dfdf96a0ce326d4412cdbc266f9ead95f05a4",
+      "OMFIT_template_manager_linux_v1.10.41.tar.gz": "51825d5779449ecfb080c9bfead4bb2519a960fcd400f2ed26e368d8a497bec9"
+    }
+  }
+}

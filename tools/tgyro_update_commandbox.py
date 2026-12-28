@@ -1,7 +1,8 @@
 """Offline update for the independent TGYRO_GACODE in an existing project.
 
 Build with build_maintenance_commandbox.py --tgyro-only. The native template
-transaction replaces reviewed GUI/plot/library code only; no project archive,
+transaction updates reviewed GUI/plot/library code and a matching stock
+retrieval task only. No project archive,
 input, result, settings, other TGYRO module or solver is modified.
 """
 from builtins import RuntimeError, ValueError, dict, globals, len, list, print, repr, set, str
@@ -29,7 +30,7 @@ def verified_bytes():
     return data
 
 
-def tgyro_code_project(code, destination, archive_api):
+def tgyro_code_project(code, destination, archive_api, include_loader=False):
     """Remap only reviewed code rows from the verified, result-free build."""
     rows, files = [], {}
     prefix = ('CGYRO_TGLF_scan', 'TGLF_scan', 'TGYRO')
@@ -39,6 +40,7 @@ def tgyro_code_project(code, destination, archive_api):
                 continue
             tail = row.keys[len(prefix):]
             keep = (not tail or
+                    (include_loader and tail in (('SCRIPTS',), ('SCRIPTS', 'load_remote'))) or
                     (tail[0] == 'LIB' and (len(tail) == 1 or tail[-1] != 'OMFITlib_general')) or
                     (tail[0] == 'GUIS' and (len(tail) == 1 or tail[-1] in {'Plotgui', 'TGLFinputGUI'})) or
                     (tail[0] == 'PLOTS' and (len(tail) == 1 or tail[-1] in PLOTS)))
@@ -81,7 +83,14 @@ def install(omfit):
         service = manager['LIB']['OMFITlib_template_service'].importCode(_relLoc=context)
         live = manager['LIB']['OMFITlib_template_live'].importCode(_relLoc=context)
         session_api = manager['LIB']['OMFITlib_template_session'].importCode(_relLoc=context)
-        project = tgyro_code_project(code, directory / 'tgyro.zip', archive_api)
+        scripts = omfit[TARGET_MODULE].get('SCRIPTS', {})
+        existing = scripts.get('load_remote', None)
+        include_loader = live.stock_tgyro_loader(existing)
+        if existing is not None and not include_loader:
+            candidate = incoming['CGYRO_TGLF_scan']['TGLF_scan']['TGYRO']['SCRIPTS']['load_remote']
+            if not live.same_content(existing, candidate):
+                print('Custom load_remote retained. Review its input checks before collecting results.')
+        project = tgyro_code_project(code, directory / 'tgyro.zip', archive_api, include_loader)
         template = service.publish(str(project), str(directory / 'library'), dict(
             id='tgyro-gacode', name='TGYRO plotting and TGLF presets', author='tdxy-liu',
             version=PACKAGE['version'], description='Code update for independent TGYRO_GACODE'),

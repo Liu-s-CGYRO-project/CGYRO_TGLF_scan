@@ -99,3 +99,18 @@ def profile_curve(output, step, profile, native_key, gacode_key, scale=1.0, coor
     else:
         raise ValueError(f'Unsupported TGYRO profile coordinate {coordinate!r}')
     return x, profile[gacode_key]
+
+
+def ion_flux_keys(output, channel, index):
+    """Use exactly one complete pair for each thermal ion, preferring iN_tur."""
+    for pair in ((f'{channel}_i{index}_tur', f'{channel}_i{index}_neo'),
+                 (f'{channel}_i_tur{index}', f'{channel}_i_neo{index}')):
+        if pair[0] in output and pair[1] in output:
+            return pair
+    raise ValueError(f'Missing {channel} turbulent/neoclassical flux for thermal ion {index}.')
+
+
+def power_exchange_keys(species):
+    """TGYRO writes the opposite-sign electron transfer in the [-] columns."""
+    suffix = '[-]' if species == 'e' else ''
+    return 'p_exch' + suffix, 'p_expwd' + suffix

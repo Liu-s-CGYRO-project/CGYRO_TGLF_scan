@@ -8,13 +8,32 @@ import math
 # OMFIT removes its library importer when GUI scripts return. Resolve this
 # dependency while loading the module so button callbacks keep the function.
 from OMFITlib_tglf_multi_data import profile_digest
-from OMFITlib_tglf_records import radial_input_paths, radial_thermal_ions
+from OMFITlib_tglf_records import legacy_converted_input, radial_input_paths, radial_thermal_ions
 from OMFITlib_tglf_parameters import COMMON, INTEGERS as INPUT_INTEGERS, current_thermal_ions, logical_parameter, numeric_parameters, parameter_values, scalar
 from OMFITlib_transfer_presets import JET_FUEL_MODE, JET_FUEL_RULE, SCHEMES, tglf_thermal_ions
 
 PROFILE_PATH = ('TGLF_scan', 'TGYRO', 'PROFILES_GEN', 'OUTPUTS', 'input.gacode')
 SEED_PATH = ('TGLF_scan', 'TGYRO', 'INPUTS', 'input.tglf')
 RADII = [index / 100.0 for index in range(1, 100)]
+MAX_SCAN_POINTS = 10000  # Total private cards, including all selected sources.
+
+
+def checked_point_count(mode, sources, axes, samples=0, presets=()):
+    """Recount actual axes, including plans supplied directly to a task."""
+    total = 0
+    for source in sources:
+        if mode == 'preset':
+            count = len(presets)
+        elif mode == 'uq':
+            count = parameter_value('样本数', samples, 1)
+        else:
+            count = math.prod(len(axis['values']) for axis in source.get('axes', axes))
+        if count < 1:
+            raise ValueError('TGLF 扫描没有有效计算点')
+        total += count
+        if total > MAX_SCAN_POINTS:
+            raise ValueError('TGLF 任务总数超过 {} 点，包含所有输入和扫描组合，请缩小范围或分批运行。'.format(MAX_SCAN_POINTS))
+    return total
 
 MODES = OrderedDict([('原始参数', 'single'), ('预设扫描', 'preset'), ('一维参数扫描', '1d'),
                      ('二维参数扫描', '2d'), ('三维参数扫描', '3d'), ('不确定度扫描（UQ）', 'uq')])
@@ -417,6 +436,8 @@ def scan_values(name, values, original):
         raise ValueError(name + ' 扫描值请填列表')
     if not values:
         raise ValueError(name + ' 没有扫描值')
+    if len(values) > MAX_SCAN_POINTS:
+        raise ValueError('TGLF 取值列表超过 {} 点，请分批运行。'.format(MAX_SCAN_POINTS))
     parsed = [parameter_value(name, value, original) for value in values]
     if len(set(parsed)) != len(parsed):
         raise ValueError(name + ' 扫描值重复')
@@ -435,8 +456,8 @@ def axis_values(settings, index, name, original):
     start = parameter_value('扫描起点', settings['scan_start' + suffix], 0.0)
     end = parameter_value('扫描终点', settings['scan_end' + suffix], 0.0)
     count = parameter_value('扫描点数', settings['scan_count' + suffix], 1)
-    if not 1 <= count <= 10000:
-        raise ValueError('扫描点数需在 1–10000 之间')
+    if not 1 <= count <= MAX_SCAN_POINTS:
+        raise ValueError('扫描点数需在 1–{} 之间'.format(MAX_SCAN_POINTS))
     if mode == 'factor':
         if float(original) == 0:
             raise ValueError(name + ' 原值为 0，请使用实际值范围或取值列表')
@@ -446,6 +467,8 @@ def axis_values(settings, index, name, original):
 
 
 def plan(root, settings):
+    if settings['source'] == 'current' and legacy_converted_input(root['TGLF_scan']):
+        raise ValueError('旧记录的局部互转结果占用了当前输入，请重新导入 TGLF 文件或选择局部互转文件。')
     if settings['source'] == 'radial':
         issues = radial_input_issues(root, settings)
         if issues:
@@ -533,12 +556,11 @@ def plan(root, settings):
         raise ValueError('样本数必须大于 0')
     if mode == 'uq' and settings['sampling'] not in ('L', 'M'):
         raise ValueError('请选择采样方法')
-    points = samples if mode == 'uq' else math.prod(len(axis['values']) for axis in axes)
-    if mode == 'preset':
-        points = len(presets)
+    total = checked_point_count(mode, sources, axes, samples, presets)
+    points = total // len(sources)
     prepared = dict(mode=mode, sources=sources, axes=axes, uq=uq, samples=samples,
                     sampling=settings['sampling'], parallel=parallel, single_Ti=mode != 'preset' and bool(settings['single_Ti']),
-                    points_per_input=points, total=points * len(sources))
+                    points_per_input=points, total=total)
     if mode == 'preset':
         prepared['presets'] = presets
     return prepared

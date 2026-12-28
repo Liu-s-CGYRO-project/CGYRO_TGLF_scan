@@ -7,6 +7,7 @@ import os
 import posixpath
 import uuid
 from omfit_classes.omfit_python import OMFITworkDir
+from OMFITlib_tglf_parameters import validate_flux_species
 
 if not os.environ.get('SHELL', None):
     os.environ['SHELL'] = '/bin/bash'
@@ -97,6 +98,7 @@ for start in range(0, len(inputTGLF), parallel):
                      server=remote.get('server', None), tunnel=remote.get('tunnel', None),
                      ignoreReturnCode=False)
     inputs = []
+    expected_species = {}
     for index in range(start, stop):
         value = copy.deepcopy(inputTGLF[index])
         if constraints:
@@ -104,6 +106,7 @@ for start in range(0, len(inputTGLF), parallel):
             for name, expression in constraints.items():
                 value[name] = eval(expression, globals(), namespace)
                 namespace[name] = value[name]
+        expected_species[index] = value.get('NS', 2)
         inputs.append((value, 'input_{}.tglf'.format(index)))
         body = '#!/bin/bash\nset -e\ntglf_point_dir="$PWD/{0}"\ntglf_point_phase=preparing\n'.format(index)
         body += "trap 'status=$?; printf \"%s\\n\" \"$status\" > \"$tglf_point_dir/tglf.exit\"; "
@@ -211,7 +214,7 @@ exit 0
             output.keys()
             if 'gbflux' not in output:
                 raise RuntimeError('TGLF did not generate flux output')
-            output['gbflux']['data']
+            validate_flux_species(output['gbflux']['data'], expected_species[index])
             results[runIDs[index]] = output.duplicate()
         except Exception as exc:
             error = OMFITtree()

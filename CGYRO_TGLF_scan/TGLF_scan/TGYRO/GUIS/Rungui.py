@@ -4,6 +4,7 @@
 OMFITx.TitleGUI('TGYRO run GUI')
 
 from OMFITlib_general import fit_ne_EPED1
+from OMFITlib_gui_api import task_action
 
 defaultVars(showRunLoadButtons=True)
 
@@ -389,7 +390,8 @@ if not root['SETTINGS']['PHYSICS']['reload']:
             'IONS in simulation: ' + ', '.join(input_gacode.ion_names()),
             default='thermal',
             help='These ions are used in the flux calculation in NEO and TGLF',
-            postcommand=root['SCRIPTS']['update_ion_data'].run,
+            postcommand=lambda location=None: task_action(root['SCRIPTS']['update_ion_data']),
+            updateGUI=True,
         )
         for i in range(max_nions):
             ion_name = input_gacode['IONS'][i + 1][0]
@@ -459,5 +461,5 @@ if not root['SETTINGS']['PHYSICS']['reload']:
 OMFITx.Tab("")
 if showRunLoadButtons:
     if not root['SETTINGS']['PHYSICS']['reload']:
-        OMFITx.Button('Submit TGYRO Job', lambda: root['SCRIPTS']['runTGYRO'].run(reload=False))
-    OMFITx.Button('Load TGYRO Job', lambda: root['SCRIPTS']['runTGYRO'].run(reload=True))
+        OMFITx.Button('Submit TGYRO Job', lambda: task_action(root['SCRIPTS']['runTGYRO'], reload=False), updateGUI=True)
+    OMFITx.Button('Load TGYRO Job', lambda: task_action(root['SCRIPTS']['runTGYRO'], reload=True), updateGUI=True)

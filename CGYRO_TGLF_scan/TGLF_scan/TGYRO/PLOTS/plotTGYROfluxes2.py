@@ -5,7 +5,7 @@
 # Each panel is initial and final fluxes in first and
 # second row, respectively.
 
-from OMFITlib_tgyro_plot_selection import plot_iteration
+from OMFITlib_tgyro_plot_selection import plot_iteration, ion_flux_keys, power_exchange_keys
 
 defaultVars(loggb=False, gb=True, nit=None)
 
@@ -67,17 +67,20 @@ for chkey, chsym, chtex, chname, mks in zip(
                 for s in range(1, input['LOC_N_ION'] + 1):
                     if input['TGYRO_THERM_FLAG{}'.format(s)] and chkey != 'p':
                         slab = PROFILES_GEN['OUTPUTS']['input.gacode']['IONS'][s][0]
+                        turbulent, neoclassical = ion_flux_keys(output, chkey, s)
                         ax[i, j].plot(
-                            output['rho'][it, :], output['{}_{}{}_tur'.format(chkey, ei, s)][it, :] * scale, label='Turb({})'.format(slab)
+                            output['rho'][it, :], output[turbulent][it, :] * scale, label='Turb({})'.format(slab)
                         )
                         ax[i, j].plot(
-                            output['rho'][it, :], output['{}_{}{}_neo'.format(chkey, ei, s)][it, :] * scale, label='Neo({})'.format(slab)
+                            output['rho'][it, :], output[neoclassical][it, :] * scale, label='Neo({})'.format(slab)
                         )
+            if chkey == 'p':
+                exchange, work = power_exchange_keys(ei)
             if chkey == 'p' and ei == 'e':
                 ax[i, j].plot(output['rho'][it, :], output['{}_{}_tot'.format(chkey, ei)][it, :] * scale, label='Total({})'.format(slab))
                 ax[i, j].plot(output['rho'][it, :], output['{}_{}_aux'.format(chkey, ei)][it, :] * scale, label='Aux({})'.format(slab))
-                ax[i, j].plot(output['rho'][it, :], output['{}_exch[-]'.format(chkey)][it, :] * scale, label='Col Exc({})'.format(slab))
-                ax[i, j].plot(output['rho'][it, :], output['{}_expwd[-]'.format(chkey)][it, :] * scale, label='Tur Exc({})'.format(slab))
+                ax[i, j].plot(output['rho'][it, :], output[exchange][it, :] * scale, label='Col Exc({})'.format(slab))
+                ax[i, j].plot(output['rho'][it, :], output[work][it, :] * scale, label='Tur Exc({})'.format(slab))
                 ax[i, j].plot(output['rho'][it, :], output['{}_brem'.format(chkey)][it, :] * scale, label='Brem({})'.format(slab))
                 ax[i, j].plot(output['rho'][it, :], output['{}_sync'.format(chkey)][it, :] * scale, label='Sync({})'.format(slab))
                 ax[i, j].plot(output['rho'][it, :], output['{}_line'.format(chkey)][it, :] * scale, label='Line({})'.format(slab))
@@ -85,8 +88,8 @@ for chkey, chsym, chtex, chname, mks in zip(
             if chkey == 'p' and ei == 'i':
                 ax[i, j].plot(output['rho'][it, :], output['{}_{}_tot'.format(chkey, ei)][it, :] * scale, label='Total({})'.format(slab))
                 ax[i, j].plot(output['rho'][it, :], output['{}_{}_aux'.format(chkey, ei)][it, :] * scale, label='Aux({})'.format(slab))
-                ax[i, j].plot(output['rho'][it, :], output['{}_exch'.format(chkey)][it, :] * scale, label='Col Exc({})'.format(slab))
-                ax[i, j].plot(output['rho'][it, :], output['{}_expwd'.format(chkey)][it, :] * scale, label='Tur Exc({})'.format(slab))
+                ax[i, j].plot(output['rho'][it, :], output[exchange][it, :] * scale, label='Col Exc({})'.format(slab))
+                ax[i, j].plot(output['rho'][it, :], output[work][it, :] * scale, label='Tur Exc({})'.format(slab))
                 ax[i, j].plot(output['rho'][it, :], output['{}_{}_fus'.format(chkey, ei)][it, :] * scale, label='Fusion({})'.format(slab))
             ax[i, j].set_title(title[i])
             if i:

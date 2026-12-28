@@ -1,5 +1,5 @@
 """Lightweight run summaries and references to native TGLF result branches."""
-from builtins import any, dict, hasattr, int, len, list, range, set, str, tuple
+from builtins import any, dict, hasattr, int, iter, len, list, next, range, set, str, tuple
 from OMFITlib_tglf_parameters import profile_thermal_ions
 from collections import ChainMap
 import copy
@@ -20,6 +20,16 @@ def at(module, path, default=None):
     return module
 
 
+def legacy_converted_input(module):
+    """Detect an old converted single run still occupying the imported FILES."""
+    owner = at(module, ('TGLF', '_workbench_index', ('FILES',)), '')
+    if not owner or ':' not in owner:
+        return False
+    run_id, point_id = owner.rsplit(':', 1)
+    point = at(run_records(module).get(run_id, {}), ('points', point_id), {})
+    return tuple(point.get('source', ())) == ('Transfer_tool', 'Transfer_file', 'input.tglf')
+
+
 def native_destination(source, mode, parameters, point_path=()):
     """Match native single-file/radial shapes, including outer-to-inner axes.
 
@@ -37,6 +47,10 @@ def native_destination(source, mode, parameters, point_path=()):
         # Only generated run/point IDs, never user-provided names, form archive paths.
         return prefix, [], ['presetResults'] + radial + list(point_path)
     if mode == 'single':
+        # FILES also owns the current imported input. Keep local conversions
+        # isolated so their results cannot replace that input or its owner.
+        if group == 'local':
+            return prefix, [], ['localResults']
         return prefix, (['Experimental_fluxes'] + radial if radial else []), (
             ['Experimental_spectra'] + radial if radial else ['FILES'])
     names = list(parameters)
@@ -96,10 +110,10 @@ def publish_point(module, record, point_id, source, result, factory=dict, baseli
         data = result['gbflux'] if record['mode'] == 'single' else result['gbflux']['data']
         _put(scope, flux_path, data, factory)
     _put(scope, result_path, result, factory)
-    if source.get('group', None) == 'transfer' and baseline is not None:
-        # The profile generator owns module['input.tglf']. A Transfer baseline
-        # is a plot reference for this run and may have different species.
-        baselines = record.setdefault('transfer_baselines', factory())
+    if source.get('group', None) in ('transfer', 'radial') and baseline is not None:
+        # Never use a later edit of the profile card as a plot baseline. One
+        # reference card per run/radius is sufficient for every scan point.
+        baselines = record.setdefault(source['group'] + '_baselines', factory())
         if source['rho'] not in baselines:
             baselines[source['rho']] = baseline
     _forget_native_cache(scope, source, record['mode'], flux_path)
@@ -160,18 +174,44 @@ def radial_thermal_ions(module, card):
     return profile_thermal_ions(profile, 'all') if profile is not None else []
 
 
+def radial_plot_owner(module, branch, rho, group):
+    """Reject mixed owners using only the plotted group's coordinate keys."""
+    spectra = branch if branch.endswith('_spectra') else branch + '_spectra'
+    index = module.get('_workbench_index', {})
+    if not index:
+        return None
+    prefix = (spectra, rho, group)
+    rows = at(module, (branch, rho, group), {})
+    def paths(node, keys, depth):
+        for value in node.keys():
+            if depth == 1:
+                yield keys + (value,)
+            else:
+                yield from paths(node[value], keys + (value,), depth - 1)
+
+    dimensions = {'scanResults2D_spectra': 2, 'scanResults3D_spectra': 3}.get(spectra, 1)
+    owners = {}
+    for path in paths(rows, prefix, dimensions):
+        owner = index.get(path, None)
+        run_id = owner.rsplit(':', 1)[0] if owner else None
+        owners.setdefault(run_id, path)
+        if len(owners) > 1:
+            raise ValueError('所选半径和扫描参数包含不同运行的结果，请在“结果与记录”选择单次运行绘图。')
+    return next(iter(owners.values()), None) if None not in owners else None
+
+
 def radial_plot_input(module, branch, rho, group):
     """Use the baseline of the plotted group without reading other results."""
-    prefix = (branch + '_spectra', rho, group)
-    runs = run_records(module)
-    for path, owner in module.get('_workbench_index', {}).items():
-        if path[:3] == prefix:
-            run = runs.get(owner.rsplit(':', 1)[0], {})
-            baseline = run.get('transfer_baselines', {}).get(rho, None)
+    path = radial_plot_owner(module, branch, rho, group)
+    if path is not None:
+        owner = module['_workbench_index'][path]
+        run = run_records(module).get(owner.rsplit(':', 1)[0], {})
+        for field in ('transfer_baselines', 'radial_baselines'):
+            baseline = run.get(field, {}).get(rho, None)
             if baseline is not None:
                 return baseline
-            if any(s.get('group', '') == 'transfer' for s in run.get('plan', {}).get('sources', [])):
-                return at(module, path)['input.tglf']
+        if any(s.get('group', '') == 'transfer' for s in run.get('plan', {}).get('sources', [])):
+            return at(module, path)['input.tglf']
     return at(module, radial_input_paths(module)[rho])
 
 

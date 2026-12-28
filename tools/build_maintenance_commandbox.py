@@ -64,6 +64,6 @@ if __name__ == '__main__':
     parser.add_argument('--project', required=True)
     parser.add_argument('--output', required=True)
     parser.add_argument('--install-only', action='store_true', help='Update code while keeping data; do not run archive consolidation')
-    parser.add_argument('--tgyro-only', action='store_true', help='Update only independent TGYRO_GACODE GUI/plots/libraries')
+    parser.add_argument('--tgyro-only', action='store_true', help='Update independent TGYRO_GACODE GUI, plots, libraries and matching stock retrieval task')
     args = parser.parse_args()
     print(json.dumps(build(args.project, args.output, install_only=args.install_only, tgyro_only=args.tgyro_only), indent=2))

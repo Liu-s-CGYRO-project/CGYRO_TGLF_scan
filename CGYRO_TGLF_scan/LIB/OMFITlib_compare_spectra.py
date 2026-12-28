@@ -17,10 +17,12 @@ from builtins import (
     list,
     max,
     min,
+    next,
     range,
     set,
     sorted,
     str,
+    tuple,
 )
 
 import numpy as np
@@ -57,6 +59,7 @@ from OMFITlib_compare_style import (
     apply_color_order_to_axes,
     apply_figure_layout,
     cgyro_case_caption,
+    compact_scan_value,
     finalize_axis_legend,
     style_2d_axes,
 )
@@ -172,7 +175,7 @@ def _gamma_ratio_curve_x_info(curve, ctx):
             x_name = p1_name
             fixed_name = p2_name
             fixed_val = float(p2_val)
-        fixed_tag = f'{fixed_name}={fixed_val:g}'
+        fixed_tag = f'{fixed_name}={compact_scan_value(fixed_val)}'
         return x_val, x_name, fixed_tag
 
     x_val = _to_float_scalar(value)
@@ -190,7 +193,15 @@ def _gamma_ratio_group_key(curve, ctx):
     _, x_name, fixed_tag = _gamma_ratio_curve_x_info(curve, ctx)
     kind = str(curve.get('kind', '')).upper()
     if kind == 'CGYRO':
-        return ('CGYRO', str(curve.get('nr', '')), para, str(x_name), str(fixed_tag))
+        # The display axis is shared by many indexed scans. Keep the exact
+        # scan and slice identity, independently of the rounded legend text.
+        scan = str(curve.get('scan_key', para))
+        fixed = curve.get('fixed', None)
+        if fixed is None:
+            fixed = {name: value for name, value in curve.get('coordinates', {}).items()
+                     if name not in (x_name, 'KY')}
+        return ('CGYRO', str(curve.get('nr', '')), para, str(x_name),
+                (scan, tuple(sorted(fixed.items()))))
     if kind == 'TGLF':
         return ('TGLF', str(curve.get('rho', '')), para, str(x_name), str(fixed_tag))
     return (kind, '', para, str(x_name), str(fixed_tag))
@@ -199,11 +210,16 @@ def _gamma_ratio_group_key(curve, ctx):
 def _gamma_ratio_group_label(group_key, ref_value_used, cgyro_cases=None):
     """Format one legend label for a gamma-ratio grouped curve."""
     kind, scope, para, _x_name, fixed_tag = group_key
-    ref_txt = f'{float(ref_value_used):g}'
-    suffix = f', {fixed_tag}' if len(str(fixed_tag)) > 0 else ''
+    ref_txt = compact_scan_value(ref_value_used)
     if kind == 'CGYRO':
+        scan, fixed = fixed_tag
+        details = [f'{name}={compact_scan_value(value)}' for name, value in fixed]
+        if scan != para:
+            details.insert(0, 'scan=' + scan)
+        suffix = ', ' + ', '.join(details) if details else ''
         caption = cgyro_case_caption(scope, cgyro_cases)
         return f'CGYRO {caption} · {para}{suffix}, ref={ref_txt}'
+    suffix = f', {fixed_tag}' if fixed_tag else ''
     if kind == 'TGLF':
         return f'TGLF(rho={scope},{para}{suffix}), ref={ref_txt}'
     return f'{kind}({para}{suffix}), ref={ref_txt}'
@@ -211,34 +227,35 @@ def _gamma_ratio_group_label(group_key, ref_value_used, cgyro_cases=None):
 
 def _compute_gamma_ratio_for_group(group_curves, ctx):
     """Compute x-value vs gamma/gamma_ref curve for one grouped scan."""
-    ref_target = _to_float_scalar(ctx.get('gamma_ref_value', ''))
-    if ref_target is None:
-        return None
-
-    gamma_map_raw = {}
-    for curve in group_curves:
-        x_val, _x_name, _fixed_tag = _gamma_ratio_curve_x_info(curve, ctx)
-        if x_val is None:
-            continue
-        gamma_stat = _gamma_stat_for_curve(curve, ctx)
-        if gamma_stat is None or (not isfinite(gamma_stat)):
-            continue
-        gamma_map_raw.setdefault(float(x_val), []).append(float(gamma_stat))
-
-    if len(gamma_map_raw) == 0:
-        return None
+    requested = ctx.get('gamma_ref_value', '')
+    automatic = requested is None or not str(requested).strip()
+    if not automatic:
+        ref_target = float(requested)
+        if not isfinite(ref_target):
+            raise ValueError('Reference scan value must be finite')
 
     gamma_map = {}
-    for x_val, vals in gamma_map_raw.items():
-        if len(vals) == 0:
+    for curve in group_curves:
+        x_val, _x_name, _fixed_tag = _gamma_ratio_curve_x_info(curve, ctx)
+        if x_val is None or not isfinite(x_val):
             continue
-        gamma_map[float(x_val)] = float(mean(array(vals)))
-    if len(gamma_map) == 0:
+        gamma_stat = _gamma_stat_for_curve(curve, ctx)
+        if gamma_stat is None or not isfinite(gamma_stat):
+            continue
+        if x_val in gamma_map and gamma_map[x_val] != gamma_stat:
+            raise ValueError(f'Ambiguous growth rates at {_x_name}={x_val} in one scan slice')
+        gamma_map[x_val] = gamma_stat
+    if not gamma_map:
         return None
 
-    x_vals = array(sorted(gamma_map.keys()), dtype=float)
-    ref_idx = int(argmin(abs(x_vals - float(ref_target))))
-    ref_value_used = float(x_vals[ref_idx])
+    x_vals = array(sorted(gamma_map), dtype=float)
+    if automatic:
+        # Honor selection order before sorting the plotted x coordinates.
+        ref_value_used = next((x for x, gamma in gamma_map.items() if abs(gamma) > 1e-12), None)
+        if ref_value_used is None:
+            return None
+    else:
+        ref_value_used = float(x_vals[argmin(abs(x_vals - ref_target))])
     gamma_ref = gamma_map.get(ref_value_used, None)
     if gamma_ref is None or (not isfinite(gamma_ref)) or abs(gamma_ref) <= 1e-12:
         return None

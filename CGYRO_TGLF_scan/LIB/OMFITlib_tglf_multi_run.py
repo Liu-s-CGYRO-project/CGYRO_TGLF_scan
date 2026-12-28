@@ -8,6 +8,7 @@ import uuid
 
 from OMFITlib_tglf_multi_data import case_plan, flux_summary, initialize, prepared_run_issues, profile_digest, tgyro_input, tglf_text
 from OMFITlib_project_runtime import shared_issues
+from OMFITlib_tglf_parameters import validate_flux_species
 
 
 def stamp():
@@ -108,7 +109,7 @@ class OMFITRunner:
             local = self.execute('TGLF', settings, run['id'] + '/' + point_id + '/' + attempt_id,
                                  [(attempt['input.tglf'], 'input.tglf')], settings['tglf_command'], attempt)
             result = self.tglf(str(local))
-            validate_result(result)
+            validate_result(result, attempt['input.tglf']['NS'])
             attempt['flux_summary'] = flux_summary(result)
             attempt['result'] = result
             attempt['status'] = 'complete'
@@ -118,7 +119,7 @@ class OMFITRunner:
         return attempt
 
 
-def validate_result(result):
+def validate_result(result, expected_ns=None):
     import numpy as np
     if 'eigenvalue_spectrum' not in result or 'gbflux' not in result:
         raise ValueError('TGLF 输出不完整：需要增长率/频率谱和 gbflux。')
@@ -136,6 +137,8 @@ def validate_result(result):
     if shapes[0] != shapes[1]:
         raise ValueError('TGLF 频率与增长率谱的模态数不一致。')
     data = result['gbflux']['data']
+    if expected_ns is not None:
+        validate_flux_species(data, expected_ns)
     if not len(data):
         raise ValueError('TGLF gbflux 为空。')
     for row in data:

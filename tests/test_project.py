@@ -137,6 +137,25 @@ class ProjectTest(unittest.TestCase):
         self.tg = self.root['TGLF_scan']['TGLF']
         self.transfer = self.root['Transfer_tool']
 
+    def test_legacy_local_input_requires_explicit_reimport_even_for_same_values(self):
+        scan = self.root['TGLF_scan']
+        self.tg['FILES'] = {'input.tglf': tglf(), 'local_output': [42]}
+        self.tg['_workbench_index'] = {('FILES',): 'legacy:p1'}
+        scan['_workbench_runs'] = {'legacy': {'points': {'p1': dict(
+            source=['Transfer_tool', 'Transfer_file', 'input.tglf'])}}}
+        settings, _ = project.initialize_tglf(self.root, self.tree_factory)
+        settings.update(dict(source='current', mode='single'))
+        with self.assertRaisesRegex(ValueError, '重新导入'):
+            project.tglf_plan(self.root, settings)
+        self.actions.settings['tglf_file'] = '/new/input.tglf'
+        self.actions.readers['tglf'] = lambda *a, **k: tglf()
+        self.actions.import_input('tglf')
+        self.assertEqual(project.tglf_plan(self.root, settings)['total'], 1)
+        self.assertEqual(self.actions.settings['tglf_import_source']['path'], '/new/input.tglf')
+        self.assertNotIn(('FILES',), self.tg['_workbench_index'])
+        archived = list(self.root['PROJECT_STATE']['activity'].values())[-1]['previous_tglf_files']
+        self.assertEqual(archived['local_output'], [42])
+
     def test_open_and_generation_settings_preserve_legacy_transfer_outputs(self):
         outputs = self.transfer.setdefault('OUTPUTS', self.tree_factory())
         outputs['Profiles_gen'] = {'input.cgyro_1': cgyro()}

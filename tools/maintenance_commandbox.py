@@ -51,6 +51,8 @@ def install(omfit, code, directory):
     # the new data expression. Calculation data/settings use keep policies.
     plan.operations = [op for op in plan.operations if op['data'] or op['new'] is not session_api.MISSING]
     print('Updating project ' + PACKAGE['version'] + ' and its matching manager ...')
+    if plan.report().get('custom_tgyro_loader', False):
+        print('Custom TGYRO load_remote retained. Review its input checks before collecting results.')
     session.apply_live(plan)
     # Undoing only code after data-format migration would restore incompatible
     # readers. The existing saved project remains the recovery boundary.

@@ -8,6 +8,7 @@ from OMFITlib_cgyro_continue import point_status, previous_final_time
 from OMFITlib_cgyro_result_index import (result_records, find_record, select_result, selected_result, scan_scope)
 from OMFITlib_cgyro_storage import resolve_result
 from OMFITlib_cgyro_transport_ui import TransportPanel
+from OMFITlib_cgyro_scan_view import configuration_axes
 from OMFITlib_cgyro_db import legacy_branch, run_records, storage_state
 from OMFITlib_cgyro_present import record_options, record_details
 from OMFITlib_compare_core import cgyro_frequency_history
@@ -15,6 +16,7 @@ from OMFITlib_plot_window import fit_figure_window
 from builtins import (Exception, KeyError, TypeError, ValueError, abs, all, any, dict, float, getattr, int, iter, next,
                       len, list, max, min, range, set, sorted, str, tuple, zip)
 from collections import OrderedDict
+import json
 import math
 import numpy as np
 import tkinter as tk
@@ -132,13 +134,43 @@ def _frequency_summary(result, fraction):
     return omega_mean, gamma_mean, omega_error, gamma_error
 
 
+def _grid_slice(entry, view, *, render=False):
+    """Select one complete fixed input, without reading any result payload."""
+    tasks = entry.get('tasks', {})
+    if len(tasks) < 2:
+        return tasks, '', {}, []
+    axes = [axis for axis in entry.get('scan_axes', []) if not axis.get('fixed', False)]
+    points, extra, errors = configuration_axes(entry, tasks, axes)
+    if not extra:
+        return tasks, '', {}, []
+    names = [axis['name'] for axis in extra]
+    groups = {}
+    for point, values in points.items():
+        key = tuple((name, values.get(name, None)) for name in names)
+        groups.setdefault(key, {})[point] = tasks[point]
+    options, indexed = OrderedDict(), {}
+    for key in sorted(groups, key=lambda items: tuple((value is None, value) for _, value in items)):
+        label = ', '.join('{}={}'.format(name, '未记录' if value is None else str(float(value)))
+                          for name, value in key)
+        token = json.dumps(key, separators=(',', ':'))
+        options[label] = token
+        indexed[token] = (groups[key], label)
+    selected = view.get('fixed_grid', '')
+    if selected not in indexed:
+        if not render:
+            raise ValueError('存在不同固定网格，请在结果页选择所需网格后再读取。')
+        selected = view['fixed_grid'] = next(iter(options.values()))
+    filtered, caption = indexed[selected]
+    return filtered, caption, options, errors
+
+
 def result_grid(root):
     view, token, entry, _ = selected_record(root, list_options=False)
     axes = list(entry.get('scan_axes', []))
     dimensions = int(entry.get('dimensions', len(axes)))
     if dimensions not in (1, 2, 3) or len(axes) != dimensions:
         raise ValueError('运行记录中的参数轴信息无效。')
-    tasks = entry.get('tasks', {})
+    tasks, grid_label, _, diagnostics = _grid_slice(entry, view)
     if not tasks:
         raise ValueError('所选运行没有已读取的计算点。')
     names = [str(axis['name']) for axis in axes]
@@ -161,7 +193,8 @@ def result_grid(root):
             filters[names[2]] = z_value
     omega = np.full((len(y_values), len(x_values)), np.nan)
     gamma = np.full((len(y_values), len(x_values)), np.nan)
-    diagnostics, table_rows = [], []
+    table_rows = []
+    assigned = {}
     fraction = float(view.get('tail_fraction', .02))
     # The mapping key is the persisted point identity. Frozen point-table rows
     # and some migrated archives legitimately have no redundant task_id field.
@@ -179,6 +212,10 @@ def result_grid(root):
         y_value = numeric[y_name]
         x_index = min(range(len(x_values)), key=lambda i: abs(x_values[i] - x_value))
         y_index = min(range(len(y_values)), key=lambda i: abs(y_values[i] - y_value))
+        cell = (y_index, x_index)
+        if cell in assigned:
+            raise ValueError('计算点 {} 与 {} 落在同一绘图坐标，请核对固定网格和扫描精度。'.format(assigned[cell], point))
+        assigned[cell] = point
         try:
             result = _result_node(root, entry, row)
             om, ga, om_error, ga_error = _frequency_summary(result, fraction)
@@ -193,7 +230,7 @@ def result_grid(root):
         raise ValueError('当前切片没有可显示结果。' + ('\n' + '\n'.join(diagnostics[:5]) if diagnostics else ''))
     return dict(token=token, entry=entry, dimensions=dimensions, axes=axes,
                 x_name=names[0], x=x_values, y_name=y_name, y=y_values,
-                filters=filters, omega=omega, gamma=gamma, rows=table_rows,
+                filters=filters, grid_label=grid_label, omega=omega, gamma=gamma, rows=table_rows,
                 diagnostics=diagnostics, tail_fraction=fraction)
 
 
@@ -257,7 +294,13 @@ class ResultBrowser:
             self.ui.Label('{} 个续算点尚未超过旧末时刻；当前结果按收敛状态与模拟时间择一保留。'.format(
                 len(entry['continuation_pending'])), align='left', wraplength=600)
         axes = list(entry.get('scan_axes', []))
-        tasks = list(entry.get('tasks', {}).values())
+        selected, _, grids, errors = _grid_slice(entry, view, render=True)
+        if grids:
+            self.ui.ComboBox(self.prefix + "['fixed_grid']", grids, '固定网格', state='readonly', updateGUI=True,
+                             help='数值表和当前结果图只显示所选网格；续算窗口保留全部计算点。')
+        if errors:
+            self.ui.Label('以下点缺少完整网格信息，未纳入当前切片：' + '\n'.join(errors[:3]), align='left')
+        tasks = list(selected.values())
         dimensions = int(entry.get('dimensions', len(axes)))
         names = [str(axis['name']) for axis in axes]
         if dimensions >= 2:
@@ -500,6 +543,8 @@ class ResultBrowser:
         height = min(880, window.winfo_screenheight() - 100)
         window.geometry('{}x{}'.format(width, height))
         title = '{} | {}'.format(data['entry'].get('runid', ''), data['entry'].get('case_id', ''))
+        if data['grid_label']:
+            title += ' | ' + data['grid_label']
         if data['filters']:
             title += ' | ' + ', '.join('{}={:.7g}'.format(key, value)
                                       for key, value in data['filters'].items())
@@ -617,6 +662,8 @@ def plot_selected(root, notebook):
         if int(data['entry'].get('scan_dimensions', data['dimensions'])) != 0 or fixed_name == 'KY':
             fixed_values[fixed_name] = fixed_value
     title = '{} | {}'.format(data['entry'].get('runid', ''), data['entry'].get('case_id', ''))
+    if data['grid_label']:
+        title += ' | ' + data['grid_label']
     suffix = ', '.join('{}={:.6g}'.format(name, value) for name, value in fixed_values.items())
     if suffix:
         title += ' | ' + suffix

@@ -540,6 +540,71 @@ class RefactorTest(unittest.TestCase):
         self.assertGreaterEqual(len(Notebook.figures),2)
         self.assertTrue(any('not available' in text.get_text() for fig in Notebook.figures for ax in fig.axes for text in ax.texts))
 
+    def test_ratio_keeps_each_indexed_grid_separate_and_accepts_blank_reference(self):
+        # Same nominal axis and ky, different fixed radial grids. The linked
+        # N_XI follows the axis and must not split either two-point curve.
+        record = self.root['SETTINGS']['PHYSICS']['CGYRO_vs_TGLF']
+        record['plot'].update(plot_mode='Plot γ/γ_ref', gamma_ref_value='')
+        record['CGYRO'].update(selected_paras={'N_THETA': [24, 32]})
+        axes = [dict(name='N_THETA', values=[24, 32], linked=[dict(name='N_XI', values=[48, 64])])]
+        tasks, branch = {}, {}
+        for radial, growth in ((16, [1., 2.]), (32, [10., 10.])):
+            for theta, gamma in zip((24, 32), growth):
+                point = f'grid{radial}_{theta}'
+                path = ['N_THETA', str(theta), 'lin', '0.1']
+                values = dict(N_THETA=theta, N_RADIAL=radial, N_XI=2 * theta, KY=.1)
+                tasks[point] = dict(values=values, input_parameters=values,
+                                    coordinate_path=path, result_path=path + [point])
+                branch.setdefault(str(theta), {}).setdefault('lin', {}).setdefault('0.1', {})[point] = dict(
+                    n_time=2, kyrhos=.1, freq=dict(omega=[[1., 1.]], gamma=[[gamma, gamma]]))
+        self.root['CGYRO_scan']['RUN_DB']['run']['nr=2'] = {
+            'N_THETA': branch, '__SCANS__': {'N_THETA': dict(info=dict(scan_axes=axes, scan_dimensions=1), tasks=tasks)}}
+        modules['dispatch'].run_plot(self.root)
+        lines = [line for fig in Notebook.figures for ax in fig.axes for line in ax.lines]
+        for grid, expected in ((16, [1., 2.]), (32, [1., 1.])):
+            matches = [line for line in lines if f'N_RADIAL={grid}' in line.get_label()]
+            self.assertEqual(len(matches), 1)
+            np.testing.assert_equal(matches[0].get_xdata(), [24., 32.])
+            np.testing.assert_allclose(matches[0].get_ydata(), expected)
+        self.assertTrue(any(line.get_label().startswith('TGLF') for line in lines))
+
+    def test_blank_ratio_uses_first_selected_usable_reference_before_sorting(self):
+        spectra = modules['spectra']
+        curves = [dict(kind='CGYRO', para='A', value=x, ky=[.2], omega=[1.], gamma=[g])
+                  for x, g in ((3., 0.), (2., 4.), (1., 2.))]
+        x, ratio, ref = spectra._compute_gamma_ratio_for_group(curves, dict(gamma_ref_value=' '))
+        self.assertEqual(ref, 2.)
+        np.testing.assert_equal(x, [1., 2., 3.])
+        np.testing.assert_allclose(ratio, [.5, 1., 0.])
+        self.assertIsNone(spectra._compute_gamma_ratio_for_group(curves, dict(gamma_ref_value=3.)))
+        self.assertNotEqual(spectra._gamma_ratio_group_key(dict(curves[0], scan_key='A+B'), {}),
+                            spectra._gamma_ratio_group_key(dict(curves[0], scan_key='A+C'), {}))
+
+    def test_main_ion_normalization_includes_last_adiabatic_ion_and_excludes_electrons(self):
+        record = self.root['SETTINGS']['PHYSICS']['CGYRO_vs_TGLF']
+        record['plot']['normalize_main_ion'] = True
+        for node in self.root['CGYRO_scan']['RUN_DB']['run']['nr=2']['A'][1.]['lin'].values():
+            node['input.cgyro.gen'] = dict(AE_FLAG=1, N_SPECIES=1, DENS_1=1., MASS_1=1.5, Z_1=1.)
+        ctx = core.build_context(self.root)
+        _, cg, _ = next(modules['dispatch'].collect_comparison_pages(self.root, ctx))
+        self.assertAlmostEqual(cg[0]['ky'][0], .1 * np.sqrt(1.5))
+        self.assertAlmostEqual(cg[0]['gamma'][0], -.15 * np.sqrt(1.5))
+        card = dict(AE_FLAG=0, N_SPECIES=2, Z_1=-1., MASS_1=.00027, DENS_1=1.,
+                    Z_2=2., MASS_2=4., DENS_2=.5)
+        scaled = core.normalize_if_needed({'input.cgyro.gen': card}, .1, 1., 2., True)
+        np.testing.assert_allclose(scaled, [.1, 2., 4.])
+        with self.assertRaisesRegex(ValueError, 'normalization'):
+            core.normalize_if_needed({}, .1, 1., 2., True)
+
+    def test_surface_preserves_all_ky_samples_and_masks_unsampled_ranges(self):
+        curves = [dict(varying_val=1., ky=[.2, .4], gamma=[20., 30.], omega=[-20., -30.]),
+                  dict(varying_val=2., ky=[.1, .3, .8], gamma=[1., 3., 8.], omega=[-1., -3., -8.])]
+        ky, _, omega, gamma = core.build_surface_from_curves(curves)
+        np.testing.assert_allclose(ky, [.1, .2, .3, .4, .8])
+        np.testing.assert_allclose(gamma[0], [np.nan, 20., 25., 30., np.nan])
+        np.testing.assert_allclose(gamma[1], [1., 2., 3., 4., 8.])
+        np.testing.assert_allclose(omega, -gamma)
+
     def test_gamma_ratio_independent_of_display_scaling(self):
         curves=[dict(kind='CGYRO',para='A',value=v,ky=np.array([.1,1.]),omega=np.ones(2),gamma=np.array(g))
                 for v,g in [(1,[1.,2.]),(2,[2.,3.])]]

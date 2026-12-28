@@ -568,6 +568,24 @@ class ConvergenceProjectTests(unittest.TestCase):
         result = self.actions.preview_cgyro_convergence()
         self.assertEqual((result['submit_points'], result['reused_points']), (7, 70))
 
+    def test_failure_or_pending_status_overrides_a_normal_solver_summary(self):
+        original = self.index_plan()[0]
+        tasks = self.cg['RUN_DB']['test_convergence'][original['case_id']]['__SCANS__']['Base case']['tasks']
+        rows = list(tasks.values())
+        rows[0].update(status='partial', resume_pending=True, scheduler_state='FAILED')
+        rows[1].update(status='loaded', resume_pending=True)
+        rows[2].update(status='loaded', scheduler_state='TIMEOUT')
+        rows[3].update(status='partial', scheduler_state='COMPLETED')
+        rows[4].update(status='loaded', scheduler_state='COMPLETED')
+        for summary in ('max_time', 'converged'):
+            for row in rows:
+                row['result_summary']['solver_status'] = summary
+            preview = self.actions.preview_cgyro_convergence()
+            self.assertEqual((preview['submit_points'], preview['reused_points']), (4, 73))
+        plan = self.actions.run_cgyro(prepare=True)
+        self.assertEqual(plan[0]['convergence_group']['submit_coordinates'],
+                         [[32, .1], [32, .2], [32, .3], [32, .4]])
+
     def test_saved_index_reopens_with_same_reuse_decision_and_disabling_reuse_is_explicit(self):
         self.index_plan()
         saved = json.loads(json.dumps(self.cg['RUN_DB']))

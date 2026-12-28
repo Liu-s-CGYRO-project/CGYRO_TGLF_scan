@@ -70,6 +70,7 @@ class NativeTgyroPresetTest(unittest.TestCase):
         self.assertEqual(tuple(controls[revision_path]['values']), tuple(TGYRO_REVISIONS))
         # Load a legacy Siena card with no Kim-only GEOMETRY_FLAG/provenance.
         # 1.24.81 raised KeyError here under the actual OMFIT namespace.
+        host.tree['SETTINGS']['PHYSICS']['Customized_TGLF_input'] = False
         host.tree['INPUTS']['input.tglf'] = dict(PAPER_PRESETS['di_siena_iter'][1])
         host.render(render, adapt=lambda api: api)
         self.assertEqual(controls[revision_path].get(), 'Di Siena (ITER)')

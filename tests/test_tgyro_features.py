@@ -347,6 +347,139 @@ class TgyroFeatures(unittest.TestCase):
         self.assertEqual(root['INPUTS']['input.tglf']['ALPHA_ZF'], -1.)
         self.assertEqual(root['INPUTS']['input.tglf']['ALPHA_MACH'], .25)
 
+    def test_reloading_paper_after_scenario_mode_preserves_submission(self):
+        for chosen in PAPER_PRESETS:
+            with self.subTest(paper=chosen):
+                card, tg = revised_tgyro_inputs({}, InputCard(NS=3), InputCard(DIR={'TGLF1': 1}), chosen)
+                saved = {'input.tglf': card, 'input.tgyro': tg}
+                root = dict(SETTINGS=dict(EXPERIMENT=dict(runid='saved'),
+                                          PHYSICS=dict(Customized_TGLF_input=False)),
+                            RUN_DB={'saved': dict(INPUTS=saved)})
+                ns = dict(root=root, scratch={}, copy=copy)
+                path = BASE / 'SCRIPTS/reloadTGYRO.py'
+                exec(compile(path.read_text('utf-8'), str(path), 'exec'), ns)
+                before = copy.deepcopy(saved)
+                for _ in range(2):
+                    _, ui = legacy.LegacyBoundaries().run_gui('TGYRO/GUIS/TGLFinputGUI.py', root, SortedDict=dict)
+                    self.assertTrue(root['SETTINGS']['PHYSICS']['Customized_TGLF_input'])
+                    self.assertEqual(root['SETTINGS']['TGLF_REVISION_CHOICE'], chosen)
+                    self.assertEqual(root['INPUTS'], before)
+                self.stage_input(root, before['input.tglf'])
+                self.assertEqual(saved, before)
+
+    def test_builtin_jet_scenario_keeps_its_declared_grid(self):
+        card = dict(SAT_RULE=2, ALPHA_QUENCH=0., ALPHA_ZF=1., NKY=17, KYGRID_MODEL=4,
+                    NBASIS_MAX=6, NMODES=5, UNITS='CGYRO', XNU_MODEL=3, WDIA_TRAPPED=1.,
+                    USE_AVE_ION_GRID=True)
+        root = dict(INPUTS={'input.tglf': card, 'input.tgyro': {'TGYRO_TGLF_REVISION': 0}},
+                    SETTINGS={'PHYSICS': {'Customized_TGLF_input': False}})
+        legacy.LegacyBoundaries().run_gui('TGYRO/GUIS/TGLFinputGUI.py', root, SortedDict=dict)
+        self.assertEqual((card['NKY'], card['NMODES']), (17, 5))
+        self.assertFalse(root['SETTINGS']['PHYSICS']['Customized_TGLF_input'])
+
+    def test_a_missing_first_radius_card_cannot_archive_another_run(self):
+        import os
+        import re
+        import glob
+        from unittest.mock import Mock
+        local = Path(self.temp.name) / 'download'
+        first = local / 'TGLF1'
+        first.mkdir(parents=True)
+        (local / 'TGLF2').mkdir()
+        (local / 'TGLF2/input.tglf').write_text('FILTER=9')
+        old = InputCard(FILTER=-1.5)
+        reset = Mock()
+        root = dict(SETTINGS=dict(EXPERIMENT=dict(runid='B'), PHYSICS=dict(Turb_Model='TGLF'),
+                    REMOTE_SETUP=dict(server='fixture', tunnel='', workDir='remote'),
+                    SETUP=dict(workDir=str(local)), DEPENDENCIES=dict(input_gacode='fixture')),
+                    SCRIPTS={'reset': reset}, INPUTS={'input.tglf': old}, OUTPUTS={'output': 'A'})
+        def parse(path):
+            if Path(path).name == 'input.tgyro.gen':
+                return InputCard(DIR={'TGLF1': 1, 'TGLF2': 1})
+            value = float(Path(path).read_text().split('=')[1])
+            return InputCard(FILTER=value)
+        ns = dict(root=root, OMFITx=Mock(), OMFITtgyro=lambda path: 'B', OMFITgacode=parse,
+                  parseLocation=lambda location: [], glob=glob, re=re, os=os,
+                  copy=copy, evalExpr=lambda v: v, OMFITtree=dict, PROFILES_GEN=dict(OUTPUTS={}))
+        ns['defaultVars'] = lambda **kw: [ns.setdefault(k, v) for k, v in kw.items()]
+        path = BASE / 'SCRIPTS/load_remote.py'
+        script = compile(path.read_text('utf-8'), str(path), 'exec')
+        for content in (None, '', 'FILTER=bad'):
+            if content is not None:
+                (first / 'input.tglf').write_text(content)
+            with self.assertRaises(ValueError):
+                exec(script, ns)
+            reset.runNoGUI.assert_not_called()
+            self.assertIs(root['INPUTS']['input.tglf'], old)
+            self.assertEqual(root['OUTPUTS']['output'], 'A')
+        (first / 'input.tglf').write_text('FILTER=2')
+        exec(script, ns)
+        path = BASE / 'SCRIPTS/saveTGYRO.py'
+        exec(compile(path.read_text('utf-8'), str(path), 'exec'), ns)
+        self.assertEqual(root['RUN_DB']['B']['INPUTS']['input.tglf']['FILTER'], 2)
+        self.assertEqual(old['FILTER'], -1.5)
+
+    def test_compare_fluxes_uses_each_ion_once_and_correct_exchange_sign(self):
+        class Notebook:
+            def __init__(self, *args):
+                self.panels = {}
+            def subplots(self, *args, label, **kw):
+                fig, axes = plt.subplots(*args, **kw)
+                self.panels[label] = axes
+                return fig, axes
+
+        runs = {}
+        for label, residuals in [('DBe', [3., .1, 2.]), ('legacy', [.2, .3, .5])]:
+            output = self.make_output(label, residuals)
+            values = np.arange(1., 10.).reshape(3, 3)
+            for key in ('eflux_e', 'eflux_i', 'pflux_e', 'mflux'):
+                for component in ('target', 'tot'):
+                    output[key + '_' + component] = values
+            for channel in ('eflux', 'pflux', 'mflux'):
+                for kind in ('tur', 'neo'):
+                    output[f'{channel}_e_{kind}'] = values
+                    output[f'{channel}_i1_{kind}'] = values
+                    output[f'{channel}_i_{kind}2'] = values * 3
+                    if label == 'DBe':
+                        output[f'{channel}_i2_{kind}'] = values * 2
+            for key in ('p_e_tot', 'p_i_tot', 'p_e_aux', 'p_i_aux', 'p_e_fus', 'p_i_fus',
+                        'p_brem', 'p_line', 'p_sync', 'p_exch', 'p_expwd'):
+                output[key] = values
+            output['p_exch[-]'] = output['p_expwd[-]'] = -values
+            output['Q_GB'] = output['Pi_GB'] = output['Gamma_GB'] = np.ones_like(values)
+            runs[label] = dict(OUTPUTS=dict(output=output),
+                INPUTS={'input.tgyro': dict(LOC_N_ION=3, TGYRO_THERM_FLAG1=1,
+                        TGYRO_THERM_FLAG2=1, TGYRO_THERM_FLAG3=0)},
+                PROFILES_GEN={'input.gacode': {'IONS': {1: ['D'], 2: ['Be'], 3: ['fast']}}})
+        root = dict(RUN_DB=runs, SETTINGS=dict(plot_minimum_residual=True, EXPERIMENT={'runid': 'DBe'}),
+                    INPUTS=runs['DBe']['INPUTS'], OUTPUTS=runs['DBe']['OUTPUTS'])
+        ns = dict(root=root, scratch={'plot_runids': list(runs)}, FigureNotebook=Notebook,
+                  PROFILES_GEN=dict(OUTPUTS=runs['DBe']['PROFILES_GEN']), np=np, gb=False,
+                  cornernote=lambda *args, **kw: None, default_matplotlib_line_cycle=['k', 'b'])
+        ns['defaultVars'] = lambda **kw: [ns.setdefault(k, v) for k, v in kw.items()]
+        for name in ('plotTGYROfluxes2', 'plotTGYROcomparison_fluxes'):
+            path = BASE / ('PLOTS/' + name + '.py')
+            ns['nit'] = None
+            exec(compile(path.read_text('utf-8'), str(path), 'exec'), ns)
+            if name == 'plotTGYROfluxes2':
+                single = ns['fn'].panels
+        compared = ns['fn'].panels
+        def curve(ax, label):
+            matches = [line for line in ax.lines if line.get_label() == label]
+            self.assertEqual(len(matches), 1, label)
+            return matches[0].get_ydata()
+        for title in ('Ion Energy', 'Ion Particle', 'Ion Momentum'):
+            for kind in ('Turb', 'Neo'):
+                np.testing.assert_equal(curve(compared[title], 'DBe (it 1) ' + kind + '(Be)'), [8, 10, 12])
+                np.testing.assert_equal(curve(compared[title], 'legacy (it 0) ' + kind + '(Be)'), [3, 6, 9])
+        np.testing.assert_equal(curve(single['Energy'][1, 1], 'Turb(Be)'), [8, 10, 12])
+        for title, species, column, sign in [('Electron Power Flow', 'e', 0, -1), ('Ion Power Flow', 'i', 1, 1)]:
+            for kind in ('Col Exc', 'Tur Exc'):
+                series = curve(compared[title], f'DBe (it 1) {kind}({species})')
+                np.testing.assert_equal(series, sign * np.array([4, 5, 6]))
+                np.testing.assert_equal(series, curve(single['Power Flow'][1, column],
+                                                      f"{kind}({'D' if column else 'e'})"))
+
     def test_preset_matching_in_omfit_pylab_namespace(self):
         # OMFIT's library loader copies its pylab-populated script namespace
         # before executing the LIB file. A normal Python import misses this.

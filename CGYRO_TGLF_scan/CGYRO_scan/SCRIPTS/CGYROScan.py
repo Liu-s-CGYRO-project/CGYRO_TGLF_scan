@@ -192,7 +192,7 @@ def _publish_scan(root, manifest, persist=True, publish_points=None):
     info['case_path'] = grouped_case_path(case_key, info)
     if manifest.get('convergence_group', None):
         info['convergence_group'] = {name: copy.deepcopy(manifest['convergence_group'][name])
-            for name in ('parameter', 'baseline', 'requested', 'shared', 'fixed', 'role', 'storage_branch')
+            for name in ('parameter', 'baseline', 'requested', 'shared', 'fixed', 'role', 'storage_branch', 'reference_grid')
             if name in manifest['convergence_group']}
     if continuation:
         # Provenance is diagnostic metadata only. The result merge does not

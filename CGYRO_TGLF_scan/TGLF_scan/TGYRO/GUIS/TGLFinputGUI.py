@@ -44,6 +44,8 @@ def customize_tglf(location=None, commit=commit_revision, settings_path=settings
         current_settings['PHYSICS']['Customized_TGLF_input'] = False
 
 
+# Resolve the loaded input before constructing the checkbox and scenario selector.
+tgyro_revision_choice(settings_loc, inp_loc_tgyro, inp_loc_tree)
 OMFITx.CheckBox(
     settings_loc_str + "['PHYSICS']['Customized_TGLF_input']",
     "Customize TGLF settings",
@@ -53,9 +55,6 @@ OMFITx.CheckBox(
     help=''' The optimal default settings are summarized in TGLF scenarious.
             It is not recommended to deviate from the default settings without consulting Gary Staebler''',
 )
-
-# Synchronize only the display/provenance, never the input's model switches.
-tgyro_revision_choice(settings_loc, inp_loc_tgyro, inp_loc_tree)
 
 if settings_loc['PHYSICS']['Customized_TGLF_input']:
     OMFITx.Label(
@@ -325,23 +324,8 @@ OMFITx.Entry(
     check=sat_rule_restr,
 )
 
-if inp_loc_tree['SAT_RULE'] != 2 and not settings_loc['PHYSICS']['Customized_TGLF_input']:
-
-    inp_loc_tree['XNU_MODEL'] = 2
-    inp_loc_tree['WDIA_TRAPPED'] = 0.0
-
-elif inp_loc_tree['SAT_RULE'] == 2 and not settings_loc['PHYSICS']['Customized_TGLF_input']:
-    inp_loc_tree['XNU_MODEL'] = 3
-    inp_loc_tree['WDIA_TRAPPED'] = 1.0
-    if tglf_options == 'JET (SAT_RULE=2)':
-        inp_loc_tree['NKY'] = 17
-        inp_loc_tree['NMODES'] = 5
-    else:
-        inp_loc_tree['NKY'] = 12
-        inp_loc_tree['NMODES'] = 4
-    inp_loc_tree['NBASIS_MAX'] = 6
-    inp_loc_tree['KYGRID_MODEL'] = 4
-    inp_loc_tree['USE_AVE_ION_GRID'] = True
+# The native multi-field scenario selector already writes all eleven fields.
+# Redrawing must never replace JET's 17/5 or a loaded paper's 19/6.
 
 OMFITx.ComboBox(
     inp_loc + "['XNU_MODEL']",

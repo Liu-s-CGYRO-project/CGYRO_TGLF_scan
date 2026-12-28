@@ -18,6 +18,9 @@ import numpy as np
 
 REGISTRY = '__EXTERNAL_NL__'
 FIELDS = ('phi', 'apar', 'bpar')
+_DIAGNOSTICS = ('out.cgyro.time',) + tuple(
+    prefix + '.cgyro.' + stem for prefix in ('bin', 'out')
+    for stem in ('geo', 'ky_flux', 'kxky_phi', 'kxky_apar', 'kxky_bpar'))
 
 
 def generated_input(path):
@@ -236,6 +239,11 @@ def references(module):
     return module.get('RUN_DB', {}).get(REGISTRY, {})
 
 
+def _diagnostic_stamps(path):
+    """Include both binary and text names so newly preferred files are detected."""
+    return {name: stamp(path / name) for name in _DIAGNOSTICS if (path / name).is_file()}
+
+
 def inspect_reference(directory, label=''):
     directory = str(Path(directory).expanduser().resolve())
     data = Diagnostics(directory)
@@ -246,10 +254,7 @@ def inspect_reference(directory, label=''):
         raise ValueError('目录中没有可绘制的诊断：' + '；'.join(problems.values()))
     headers = {name: hashlib.sha256(Path(data.file(name)).read_bytes()).hexdigest()
                for name in ('input.cgyro.gen', 'out.cgyro.grids', 'out.cgyro.equilibrium')}
-    names = ['out.cgyro.time', 'bin.cgyro.geo', 'out.cgyro.geo']
-    names += [prefix + '.cgyro.' + stem for prefix in ('bin', 'out')
-              for stem in ('ky_flux', 'kxky_phi', 'kxky_apar', 'kxky_bpar')]
-    files = {name: stamp(data.file(name)) for name in names if data.optional(name) is not None}
+    files = _diagnostic_stamps(Path(directory))
     return dict(schema=1, path=directory, host=socket.gethostname(), label=label or Path(directory).name,
                 headers=headers, files=files, capabilities=capabilities, problems=problems,
                 species=[{key: data.card[key + '_' + str(i + 1)] for key in
@@ -289,9 +294,16 @@ def open_reference(module, key):
     for name, digest in record['headers'].items():
         if hashlib.sha256((path / name).read_bytes()).hexdigest() != digest:
             raise ValueError('外部案例输入/网格已改变，请作为新案例登记')
-    if any(stamp(path / name) != state for name, state in record['files'].items()):
+    if _diagnostic_stamps(path) != dict(record['files']):
         raise ValueError('外部诊断已更新，请点击“刷新外部案例”后绘图')
-    return Diagnostics(str(path))
+    # A new binary file arriving between this check and a later read must
+    # not redirect the reader away from the registered text diagnostic.
+    registered = set(record['files']) | set(record['headers'])
+    def lookup(name):
+        if name not in registered:
+            raise ValueError('外部诊断未登记，请刷新外部案例')
+        return str(path / name)
+    return Diagnostics(str(path), lookup=lookup)
 
 
 def remove(module, key):

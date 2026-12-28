@@ -15,6 +15,7 @@ from OMFITlib_cgyro_archive import (CONVERGENCE_BRANCHES, RUN_CONTROL_PARAMETERS
                                    case_scans, case_sources, clean_run_id, point_values, result_identity, scan_key, store_scan)
 from OMFITlib_cgyro_reference import REF, is_native_file, make_reference, metadata_value, validate_reference
 from OMFITlib_cgyro_db import rollback_actions
+from OMFITlib_cgyro_run_state import point_complete
 
 CONTENTS = OrderedDict([('只扫 ky', 0), ('ky + 1 个参数', 1), ('ky + 2 个参数', 2),
                         ('ky + 3 个参数', 3), ('单变量收敛扫描', 'convergence')])
@@ -339,6 +340,12 @@ def reusable_points(module, runid, caseid, source, physics, parameter, enabled=T
         for key, info, rows in case_scans(case):
             for row in rows.values():
                 try:
+                    # A normal solver log can precede a failed scheduler exit,
+                    # or belong to a checkpoint that did not advance.
+                    if (not point_complete(row, legacy_default=True)
+                            or row.get('scheduler_state', '') not in ('', 'COMPLETED')
+                            or row.get('continuation_pending', '') or row.get('archive_pending', False)):
+                        continue
                     requested = row.get('input_requested_parameters', None)
                     summary = row.get('result_summary', {})
                     if not requested or row.get('input_parameter_source', '') != 'input.cgyro.gen':
@@ -430,6 +437,9 @@ def _adopted_scan(request, matches):
                      scan_dimensions=1, parameters=[branch], scan_key=branch,
                      fixed_parameters={name: item['value'] for name, item in
                          request['physics'].get('fixed_parameters', {}).items() if item.get('enabled', False)}))
+    # Reusing an old job token must not re-enable a previous reference after
+    # the user explicitly disabled it for this plan.
+    info['convergence_group'].setdefault('reference_grid', {})
     # The source job's planned task IDs/scope do not describe this new view.
     # Current job identities remain on the retained point rows and in history.
     info.pop('planned_points', None)

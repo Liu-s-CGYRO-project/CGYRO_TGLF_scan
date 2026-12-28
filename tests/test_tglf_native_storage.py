@@ -22,8 +22,9 @@ from OMFITlib_result_cleanup import active_jobs, clear_results
 from OMFITlib_template_migration import ArchiveIndex
 
 
-def payload(value=2.):
-    return {'gbflux': {'data': np.array([('elec', 1., value, 3.)],
+def payload(value=2., ns=2):
+    rows = [('elec', 1., value, 3.)] + [('ion' + str(i), 1., value, 3.) for i in range(1, ns)]
+    return {'gbflux': {'data': np.array(rows,
         dtype=[('species', 'U12'), ('Gam/Gam_GB', float), ('Q/Q_GB', float), ('Pi/Pi_GB', float)])},
         'eigenvalue_spectrum': dict(ky=np.array([.1, .2]), freq=np.array([[1., 2.]]), gamma=np.array([[3., 4.]]))}
 
@@ -56,7 +57,7 @@ class NativeStorageTests(unittest.TestCase):
     def execute(self, fail=None):
         def batch(**kw):
             for index, key in enumerate(kw['runIDs']):
-                kw['results'][key] = ({'_load_error': 'failed', 'run_log': 'diagnostic'} if index == fail else payload(index + 2))
+                kw['results'][key] = ({'_load_error': 'failed', 'run_log': 'diagnostic'} if index == fail else payload(index + 2, int(kw['inputTGLF'][index]['NS'])))
         self.scan['TGLF']['SCRIPTS']['runTGLFbatch'] = SimpleNamespace(run=batch)
         prepared = plan(self.root, self.settings)
         script = REPO / 'CGYRO_TGLF_scan/TGLF_scan/SCRIPTS/run_workbench.py'
@@ -85,6 +86,21 @@ class NativeStorageTests(unittest.TestCase):
         self.assertEqual(self.root['CGYRO_scan']['RUN_DB'], {'untouched': [42]})
         self.assertEqual(scan_parameter_names(self.settings), {'SAT_RULE', 'XNUE', 'BETAE'})
 
+    def test_native_single_file_checks_flux_before_replacement(self):
+        child = self.scan['TGLF']
+        child['SETTINGS']['SETUP'] = {'workDir': 'unused'}
+        previous = child['FILES']
+        before = copy.deepcopy(previous)
+        child['_workbench_index'] = {('FILES',): 'previous:point'}
+        ns = dict(root=child, OMFITx=SimpleNamespace(executable=lambda *a: None),
+                  OMFITtglf=lambda workdir: payload(ns=1), defaultVars=lambda **kw: None)
+        script = REPO / 'CGYRO_TGLF_scan/TGLF_scan/TGLF/SCRIPTS/runTGLF.py'
+        with self.assertRaisesRegex(ValueError, 'NS=2'):
+            exec(compile(script.read_text(encoding='utf-8'), str(script), 'exec'), ns)
+        self.assertIs(child['FILES'], previous)
+        self.assertEqual(child['FILES'], before)
+        self.assertEqual(child['_workbench_index'][('FILES',)], 'previous:point')
+
     def test_radial_and_single_file_native_shapes(self):
         self.scan['input.tglf'] = {.3: dict(self.source), .5: dict(self.source)}
         self.settings.update(source='radial', radius_mode='all', mode='2d')
@@ -98,6 +114,73 @@ class NativeStorageTests(unittest.TestCase):
         self.settings.update(source='current')
         record = self.execute()
         self.assertIs(point_result(self.scan, record['points']['p000001']), self.scan['TGLF']['FILES'])
+
+    def test_local_single_run_cannot_replace_the_imported_card_or_its_result(self):
+        self.settings.update(mode='single', source='current')
+        current = self.execute()['points']['p000001']
+        original = point_result(self.scan, current)
+        self.root['SETTINGS']['WORKBENCH']['tglf_import_source'] = {'path': 'import-A'}
+        self.root['Transfer_tool'] = {'Transfer_file': {'input.tglf': dict(self.source, BETAE=.91)}}
+        initialize(self.root)
+        self.settings['source'] = 'local'
+        local = self.execute()['points']['p000001']
+        self.assertIs(point_result(self.scan, local), self.scan['TGLF']['localResults'])
+        self.assertEqual(point_result(self.scan, local)['input.tglf']['BETAE'], .91)
+        self.assertIs(point_result(self.scan, current), original)
+        self.settings['source'] = 'current'
+        next_input = plan(self.root, self.settings)['sources'][0]['path']
+        self.assertEqual(at(self.root, next_input)['BETAE'], .01)
+        self.assertEqual(self.root['SETTINGS']['WORKBENCH']['tglf_import_source']['path'], 'import-A')
+        clear_results(self.root)
+        self.assertFalse(self.scan['TGLF']['localResults'])
+        self.assertEqual(at(self.root, next_input)['BETAE'], .01)
+
+    def test_gbflux_species_mismatch_keeps_complete_record(self):
+        self.source.update(NS=3, ZS_3=6.)
+        self.settings['values1'] = [0]
+        previous = self.execute()['points']['p000001']
+        good = point_result(self.scan, previous)
+        wrong_label = payload(11., 3)
+        wrong_label['gbflux']['data'][2][0] = 'ion1'
+        for bad in (payload(11., 2), payload(11., 4), wrong_label):
+            with self.subTest(rows=len(bad['gbflux']['data'])), patch(__name__ + '.payload', return_value=bad):
+                with self.assertRaisesRegex(RuntimeError, 'gbflux'):
+                    self.execute()
+                record = self.scan['_workbench_runs'][self.settings['result_run']]
+                self.assertEqual(record['points']['p000001']['status'], 'failed')
+                self.assertIs(record['points']['p000001']['diagnostics'], bad)
+                self.assertIs(point_result(self.scan, previous), good)
+                self.assertEqual(self.scan['TGLF']['scanResults']['SAT_RULE'][0][0]['Q/Q_GB'], 2.)
+
+    def test_radial_plot_rejects_mixed_origins_and_preserves_run_baseline(self):
+        from OMFITlib_tglf_records import radial_plot_owner
+        self.transfer_inputs()
+        self.settings.update(selected={'transfer:1': True}, parameter1='BETAE', values1=[.1, .2])
+        self.execute()
+        self.scan['input.tglf'] = {.3: dict(self.source, XNUE=.6)}
+        self.settings.update(source='radial', radius_mode='all', values1=[.2, .3])
+        self.execute()
+        for branch in ('scanResults', 'scanResults_spectra'):
+            with self.assertRaisesRegex(ValueError, '不同运行'):
+                radial_plot_owner(self.scan, branch, .3, 'BETAE')
+        with self.assertRaisesRegex(ValueError, '不同运行'):
+            radial_plot_input(self.scan, 'scanResults', .3, 'BETAE')
+        self.settings['values1'] = [.1, .2, .3]
+        self.execute()
+        self.scan['input.tglf'][.3]['XNUE'] = .9
+        self.assertEqual(radial_plot_input(self.scan, 'scanResults', .3, 'BETAE')['XNUE'], .6)
+        self.scan['_workbench_index'].pop(('scanResults_spectra', .3, 'BETAE', .3))
+        with self.assertRaisesRegex(ValueError, '不同运行'):
+            radial_plot_input(self.scan, 'scanResults', .3, 'BETAE')
+
+    def test_radial_2d_plot_rejects_mixed_run_rows(self):
+        self.transfer_inputs()
+        self.settings.update(mode='2d', values2=[.1, .2])
+        self.execute()
+        self.settings['values2'] = [.2, .3]
+        self.execute()
+        with self.assertRaisesRegex(ValueError, '不同运行'):
+            radial_plot_input(self.scan, 'scanResults2D', .3, 'XNUE+SAT_RULE')
 
     def test_transfer_inputs_with_same_radius_are_not_mixed(self):
         self.root['Transfer_tool'] = {'OUTPUTS': {'Profiles_gen': {
@@ -239,7 +322,7 @@ class NativeStorageTests(unittest.TestCase):
     def test_flux_only_preset_is_visible_for_flux_and_hidden_from_spectra(self):
         self.settings['mode'] = 'preset'
         make_payload = payload
-        with patch(__name__ + '.payload', side_effect=lambda i: {'gbflux': make_payload(i)['gbflux']}):
+        with patch(__name__ + '.payload', side_effect=lambda i, ns: {'gbflux': make_payload(i, ns)['gbflux']}):
             record = self.execute()
         state = dict(result_source=record['id'])
         self.assertNotIn(record['id'], run_choices(self.root, 'Spectra').values())
